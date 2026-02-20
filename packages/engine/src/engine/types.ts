@@ -1,0 +1,257 @@
+export interface NodeConfig {
+  id: string
+  type: string
+  name: string
+  parameters: Record<string, any>
+  next?: string | null
+}
+
+export interface WorkflowConfig {
+  id: string
+  name: string
+  startNodeId: string
+  nodes: Record<string, NodeConfig>
+  context: Record<string, string>
+}
+
+export interface NodeData {
+  data: Record<string, any>
+  metadata: Record<string, any>
+}
+
+export interface ExecutionContext {
+  workflowId: string
+  nodeId: string
+  credentials: Record<string, any>
+  variables: Record<string, any>
+}
+
+// ============================================================================
+// MULTI-TENANT ENGINE TYPES (Phase A)
+// ============================================================================
+
+/**
+ * Secrets adapter interface for tenant-isolated secret management
+ * Abstracts away secret storage (environment variables, vaults, etc.)
+ */
+export interface ISecretsAdapter {
+  /**
+   * Retrieves a secret value for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param key - Secret key to retrieve
+   * @returns Promise resolving to secret value or null if not found
+   */
+  getSecret(tenantId: string, key: string): Promise<string | null>;
+
+  /**
+   * Sets a secret value for a specific tenant (optional - for testing)
+   * @param tenantId - Tenant identifier
+   * @param key - Secret key
+   * @param value - Secret value
+   */
+  setSecret?(tenantId: string, key: string, value: string): Promise<void>;
+
+  /**
+   * Lists all secret keys for a tenant (optional - for debugging)
+   * @param tenantId - Tenant identifier
+   * @returns Promise resolving to array of secret keys
+   */
+  listSecrets?(tenantId: string): Promise<string[]>;
+}
+
+/**
+ * AI completion parameters for provider abstraction
+ */
+export interface AiCompletionParams {
+  /** The prompt or messages to send */
+  prompt: string | Array<{ role: string; content: string }>;
+  /** Model identifier (e.g., "gpt-4", "claude-3-opus") */
+  model: string;
+  /** Maximum tokens to generate */
+  maxTokens?: number;
+  /** Temperature for randomness (0-1) */
+  temperature?: number;
+  /** Additional provider-specific options */
+  options?: Record<string, any>;
+}
+
+/**
+ * AI completion result from provider
+ */
+export interface AiCompletionResult {
+  /** Generated completion text */
+  text: string;
+  /** Token usage information */
+  usage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+  /** Raw response from provider (for debugging) */
+  rawResponse?: any;
+}
+
+/**
+ * AI provider adapter interface for service-agnostic AI calls
+ */
+export interface IAiProviderAdapter {
+  /**
+   * Performs an AI completion request
+   * @param params - Completion parameters
+   * @returns Promise resolving to completion result
+   */
+  complete(params: AiCompletionParams): Promise<AiCompletionResult>;
+
+  /**
+   * Gets the provider name (e.g., "openai", "anthropic", "gemini")
+   */
+  getName(): string;
+
+  /**
+   * Gets the default model for the provider
+   */
+  getDefaultModel(): string;
+}
+
+/**
+ * Provider registry for managing AI provider adapters
+ */
+export interface IProviderRegistry {
+  /**
+   * Registers an AI provider adapter
+   * @param providerId - Unique provider identifier
+   * @param adapter - Provider adapter instance
+   */
+  register(providerId: string, adapter: IAiProviderAdapter): void;
+
+  /**
+   * Gets an AI provider adapter by ID
+   * @param providerId - Provider identifier (defaults to first registered)
+   * @returns Provider adapter instance
+   * @throws Error if provider not found
+   */
+  getAiProvider(providerId?: string): IAiProviderAdapter;
+
+  /**
+   * Lists all registered provider IDs
+   * @returns Array of provider identifiers
+   */
+  list(): string[];
+}
+
+/**
+ * Storage adapter interface for tenant-isolated file operations
+ * Abstracts local filesystem, S3, GCS, etc.
+ */
+export interface IStorageAdapter {
+  /**
+   * Reads a file for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param path - File path relative to tenant storage
+   * @returns Promise resolving to file contents
+   */
+  readFile(tenantId: string, path: string): Promise<string>;
+
+  /**
+   * Writes a file for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param path - File path relative to tenant storage
+   * @param content - File content to write
+   */
+  writeFile(tenantId: string, path: string, content: string): Promise<void>;
+
+  /**
+   * Checks if a file exists for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param path - File path relative to tenant storage
+   */
+  fileExists(tenantId: string, path: string): Promise<boolean>;
+
+  /**
+   * Deletes a file for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param path - File path relative to tenant storage
+   */
+  deleteFile(tenantId: string, path: string): Promise<void>;
+
+  /**
+   * Lists files in a directory for a specific tenant
+   * @param tenantId - Tenant identifier
+   * @param path - Directory path relative to tenant storage
+   */
+  listFiles(tenantId: string, path: string): Promise<string[]>;
+}
+
+/**
+ * Tenant context containing all tenant-specific adapters and configuration
+ * This is the core object passed through the execution chain
+ */
+export interface TenantContext {
+  /** Unique tenant identifier */
+  tenantId: string;
+
+  /** Secrets adapter for this tenant */
+  secretsAdapter?: ISecretsAdapter;
+
+  /** Provider registry for AI services */
+  providers?: IProviderRegistry;
+
+  /** Storage adapter for file operations */
+  storage?: IStorageAdapter;
+
+  /** HTTP adapter for network requests */
+  http?: import('./adapters/http/fetch').IHttpAdapter;
+
+  /** Optional tenant-specific metadata */
+  metadata?: {
+    /** Tenant display name */
+    name?: string;
+    /** Tenant tier/plan */
+    tier?: string;
+    /** Custom tenant properties */
+    properties?: Record<string, any>;
+  };
+
+  /** Optional rate limiting configuration */
+  rateLimits?: {
+    /** Max requests per minute for AI providers */
+    aiRequestsPerMinute?: number;
+    /** Max concurrent workflow executions */
+    maxConcurrentExecutions?: number;
+  };
+
+  /** Optional event bus for engine-to-app event routing */
+  eventBus?: import('./interfaces/IEventBus').IEventBus;
+
+  /** Reference to the WorkflowEngine instance (for subworkflows) */
+  engine?: import('./WorkflowEngine').WorkflowEngine;
+}
+
+/**
+ * Node execution context with tenant awareness
+ * Extended version of ExecutionContext with tenant context
+ */
+export interface TenantAwareNodeContext extends ExecutionContext {
+  /** Tenant context for adapter access */
+  tenantContext: TenantContext;
+}
+
+export interface EngineFactoryConfig {
+  storage?: import('../types/persistence').StorageConfig;
+  /** Pre-constructed execution store. When provided, StorageManager is bypassed entirely. */
+  store?: import('../types/persistence').IExecutionStore;
+  /** Pre-configured NodeRegistry to use. If omitted, an empty registry is created. */
+  nodeRegistry?: import('./NodeRegistry').NodeRegistry;
+  customNodes?: Map<string, import('./NodeRegistry').INodeImplementation>;
+  secrets?: {
+    provider: 'memory' | 'env';
+    initialData?: Record<string, string>;
+  };
+  /** Convex dependencies required when storage.provider is 'convex' */
+  convexDeps?: {
+    client: any; // ConvexHttpClient from the consuming app
+    api: any;    // Generated API reference from the consuming app
+  };
+  /** Optional event bus for engine-to-app event routing */
+  eventBus?: import('./interfaces/IEventBus').IEventBus;
+}

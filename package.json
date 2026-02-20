@@ -1,0 +1,24 @@
+{
+  "name": "f8synapse-engine",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check",
+    "pubcheck": "turbo run pubcheck",
+    "ci:publish": "pnpm publish -r --access public --no-git-checks",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\""
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.0",
+    "turbo": "^2.8.9",
+    "typescript": "^5.9.3",
+    "prettier": "^3.8.0"
+  }
+}

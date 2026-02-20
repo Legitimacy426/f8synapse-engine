@@ -1,0 +1,44 @@
+{
+  "name": "@f8synapse/nodes-core",
+  "version": "0.1.1",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "pubcheck": "publint",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@f8synapse/engine": "workspace:*",
+    "ioredis": "^5.9.2"
+  },
+  "optionalDependencies": {
+    "isolated-vm": "^6.0.2"
+  },
+  "devDependencies": {
+    "publint": "^0.3.17",
+    "tsdown": "^0.20.1",
+    "typescript": "^5.9.3"
+  }
+}
