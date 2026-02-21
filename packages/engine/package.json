@@ -29,7 +29,7 @@
     "pubcheck": "publint",
     "type-check": "tsc --noEmit",
     "lint": "eslint src/**/*.ts",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
