@@ -617,15 +617,33 @@ export class WorkflowEngine {
       const enhancedOrchestrator = this.createOrchestratorWithHooks(resumedExecution, true);
       await enhancedOrchestrator.executeNode(workflow, resumedExecution, resumedExecution.currentNode || workflow.startNode);
 
-      resumedExecution.status = 'completed';
+      // Determine final status based on execution results — do NOT unconditionally
+      // set 'completed', as the execution may have finished with errors or failures.
       resumedExecution.completedAt = Date.now();
+
+      if (resumedExecution.status === 'failed') {
+        // Orchestrator explicitly marked this as failed — preserve that status
+      } else if (resumedExecution.nodeErrors && resumedExecution.nodeErrors.length > 0) {
+        // Node-level errors accumulated during execution
+        resumedExecution.status = 'completed_with_errors';
+      } else {
+        // Check results for any failed nodes not tracked in nodeErrors
+        const failedResults = Object.entries(resumedExecution.results)
+          .filter(([_, result]) => result && result.success === false);
+        if (failedResults.length > 0) {
+          resumedExecution.status = 'completed_with_errors';
+        } else {
+          resumedExecution.status = 'completed';
+        }
+      }
+
       await this.updateExecutionState(resumedExecution);
       try {
         await this.tenantContext.eventBus?.publish("execution.completed", {
           executionId: resumedExecution.id,
           workflowId: resumedExecution.workflowId,
           tenantId: this.tenantContext.tenantId,
-          status: resumedExecution.status,
+          status: resumedExecution.status, // Uses actual final status, not hardcoded
           completedAt: resumedExecution.completedAt,
         });
       } catch (eventBusError) {
