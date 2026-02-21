@@ -49,15 +49,15 @@ Plans:
   3. A developer looking for how to configure multi-tenant secrets can find the answer in the Multi-Tenant Setup guide without reading source code
   4. WorkflowValidator catches circular dependency references and returns a structured error identifying the cycle before execution begins
   5. When a developer attempts to use `adapter-redis` without installing it, the error message says exactly which package to install rather than throwing a generic import error
-**Plans**: TBD
+**Plans:** 6 plans in 3 waves
 
 Plans:
-- [ ] 02-01: Vitest v4 upgrade, write security regression tests (AgentNode isolation, tenant secrets, DAG stress test, checkpoint/resume)
-- [ ] 02-02: Write core engine tests (WorkflowEngine, ExecutionOrchestrator, StorageManager, ConditionalNode, HttpRequestNode) to reach 30%+ coverage
-- [ ] 02-03: Configure coverage thresholds in CI, run publint checks, verify pnpm pack --dry-run produces clean tarballs
-- [ ] 02-04: Complete WorkflowValidator (circular dependency detection, variable flow validation, security constraints)
-- [ ] 02-05: Write README, Getting Started guide, Node Reference, Multi-Tenant Setup guide, AI Provider Configuration guide
-- [ ] 02-06: Create 5-10 example workflows (hello world, HTTP integration, AI generation, conditional routing, multi-agent)
+- [ ] 02-01-PLAN.md — Vitest v4 upgrade, security regression tests (AgentNode isolation, tenant secrets, DAG stress, checkpoint/resume) [Wave 1]
+- [ ] 02-02-PLAN.md — Core engine tests (WorkflowEngine, StorageManager, MemoryExecutionStore, ConditionalNode, HttpRequestNode) to reach 30%+ coverage [Wave 2]
+- [ ] 02-03-PLAN.md — Coverage thresholds in CI, publint checks, pnpm pack --dry-run verification [Wave 3]
+- [ ] 02-04-PLAN.md — WorkflowValidator TDD (circular dependency detection, variable flow validation, security constraints, DX-03 error messages) [Wave 1]
+- [ ] 02-05-PLAN.md — README, Getting Started guide, Node Reference, Multi-Tenant Setup guide, AI Provider Configuration guide [Wave 1]
+- [ ] 02-06-PLAN.md — 7 example workflows (hello world, HTTP, AI, conditional, multi-agent, parallel, checkpoint/resume) [Wave 2]
 
 ### Phase 3: MCP Integration
 **Goal**: Developers can call any MCP-compatible tool server from a workflow step and expose their f8synapse workflows as MCP tools for Claude Desktop, Cursor, or any MCP client
