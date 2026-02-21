@@ -5,4 +5,14 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
+  coverage: {
+    provider: 'v8',
+    include: ['src/**/*.ts'],
+    exclude: [
+      'src/**/*.test.ts',
+      'src/**/index.ts',
+      'src/types/**',
+    ],
+    reporter: ['text', 'json', 'html'],
+  },
 })
