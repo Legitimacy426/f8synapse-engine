@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@f8synapse/engine": ["../packages/engine/src/index.ts"],
+      "@f8synapse/nodes-core": ["../packages/nodes-core/src/index.ts"],
+      "@f8synapse/nodes-ai": ["../packages/nodes-ai/src/index.ts"]
+    }
+  },
+  "include": ["./**/*.ts"]
+}
