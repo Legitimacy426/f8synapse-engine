@@ -27,6 +27,8 @@ const AgentConfigSchema = z.object({
     tools: z.array(ToolSchema).min(1, 'At least one tool is required for agent'),
     maxIterations: z.number().positive().optional(),
     disableFallback: z.boolean().optional(),
+    sandboxMemoryMB: z.number().positive().optional(),
+    sandboxTimeoutMs: z.number().positive().optional(),
 });
 
 type AgentConfig = z.infer<typeof AgentConfigSchema>;
@@ -44,6 +46,54 @@ interface FallbackInfo {
 }
 
 /**
+ * Error thrown when a tool implementation attempts to access forbidden globals in the sandbox
+ */
+export class SandboxViolationError extends Error {
+    attempted: string;
+    blocked: string;
+    reason: string;
+    toolName: string;
+    suggestion: string;
+
+    constructor(params: {
+        attempted: string;
+        blocked: string;
+        reason: string;
+        toolName: string;
+        suggestion: string;
+    }) {
+        super(
+            `Sandbox violation in tool "${params.toolName}": ${params.attempted}\n` +
+            `Blocked: ${params.blocked}\n` +
+            `Why: ${params.reason}\n` +
+            `What to do instead: ${params.suggestion}`
+        );
+        this.name = 'SandboxViolationError';
+        this.attempted = params.attempted;
+        this.blocked = params.blocked;
+        this.reason = params.reason;
+        this.toolName = params.toolName;
+        this.suggestion = params.suggestion;
+    }
+}
+
+/**
+ * Get OpenRouter HTTP-Referer header from tenant context metadata.
+ * Returns an empty object if no referer is configured — OpenRouter does not require this header.
+ */
+function getOpenRouterHeaders(tenantContext?: TenantContext): Record<string, string> {
+    const appUrl =
+        tenantContext?.metadata?.properties?.appUrl ||
+        tenantContext?.metadata?.properties?.httpReferer;
+
+    if (appUrl) {
+        return { 'HTTP-Referer': appUrl };
+    }
+
+    return {};
+}
+
+/**
  * AgentNode - AI agent with tool usage capabilities and OpenRouter fallback
  *
  * Extracted from LangChainNode for better developer experience.
@@ -53,6 +103,11 @@ interface FallbackInfo {
  * When the primary provider's API key is missing, automatically falls back
  * to OpenRouter if OPENROUTER_API_KEY is available. The result includes
  * fallback metadata when this occurs.
+ *
+ * SECURITY:
+ * Tool implementations run inside an isolated-vm sandbox. Access to Node.js
+ * globals (process, require, fs, eval, etc.) is blocked. The isolated-vm
+ * package must be installed for AgentNode to function.
  */
 export class AgentNode implements BaseNode {
     type = 'agent';
@@ -93,7 +148,7 @@ export class AgentNode implements BaseNode {
             }
 
             // 3. Prepare Tools
-            const tools = this.prepareTools(safeConfig.tools, context);
+            const tools = this.prepareTools(safeConfig.tools, context, safeConfig);
 
             // 4. Execute Agent Loop with runtime fallback support
             let result;
@@ -158,7 +213,108 @@ export class AgentNode implements BaseNode {
         return { valid: true, errors: [] };
     }
 
-    private prepareTools(toolConfigs: any[], context: NodeContext): Tool[] {
+    /**
+     * Execute a tool implementation inside an isolated-vm sandbox.
+     *
+     * Only JSON.parse and JSON.stringify are available to the sandboxed code.
+     * Any attempt to access process, require, fs, eval, Function, or other
+     * Node.js globals will result in a SandboxViolationError.
+     *
+     * If isolated-vm is not installed, this method throws a clear installation error.
+     * AgentNode NEVER falls back to new Function() — tool isolation is non-negotiable.
+     */
+    private async executeSandboxedTool(
+        implementation: string,
+        input: any,
+        _context: NodeContext,
+        toolName: string,
+        memoryMB: number,
+        timeoutMs: number
+    ): Promise<string> {
+        let ivm: typeof import('isolated-vm');
+        try {
+            ivm = await import('isolated-vm');
+        } catch {
+            throw new Error(
+                `AgentNode requires the 'isolated-vm' package for secure tool execution. ` +
+                `Install it: npm install isolated-vm`
+            );
+        }
+
+        const isolate = new ivm.Isolate({ memoryLimit: memoryMB });
+
+        try {
+            const ivmContext = await isolate.createContext();
+            const jail = ivmContext.global;
+
+            // Expose only safe, pure-computation globals
+            await jail.set('__input', JSON.stringify(input));
+            await jail.set('__jsonParse', new ivm.Reference(JSON.parse));
+            await jail.set('__jsonStringify', new ivm.Reference(JSON.stringify));
+
+            // Wrap implementation: inject safe JSON helpers and run user code
+            const wrappedCode = `
+(function() {
+    var JSON = {
+        parse: function(s) { return __jsonParse.applySync(undefined, [s]); },
+        stringify: function(v) { return __jsonStringify.applySync(undefined, [v]); }
+    };
+    var input = JSON.parse(__input);
+    var __result = (function(input) {
+        ${implementation}
+    })(input);
+    return __jsonStringify.applySync(undefined, [__result !== undefined ? __result : null]);
+})()
+`;
+
+            const script = await isolate.compileScript(wrappedCode);
+
+            let rawResult: string;
+            try {
+                rawResult = await script.run(ivmContext, {
+                    timeout: timeoutMs,
+                    copy: true,
+                }) as string;
+            } catch (runError) {
+                const msg = runError instanceof Error ? runError.message : String(runError);
+
+                // Detect sandbox violations — isolated-vm throws ReferenceError for missing globals
+                const forbiddenGlobals = ['process', 'require', 'fs', 'child_process', 'eval', 'Function', 'global', 'globalThis', '__dirname', '__filename', 'module', 'exports', 'Buffer', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'fetch', 'XMLHttpRequest', 'WebSocket'];
+                const accessedGlobal = forbiddenGlobals.find(g =>
+                    msg.toLowerCase().includes(g.toLowerCase() + ' is not defined') ||
+                    msg.toLowerCase().includes(`'${g.toLowerCase()}' is not defined`)
+                );
+
+                if (accessedGlobal || msg.includes('is not defined') || msg.includes('is not a function')) {
+                    throw new SandboxViolationError({
+                        attempted: `access \`${accessedGlobal || 'a restricted global'}\``,
+                        blocked: `${accessedGlobal || 'The requested global'} is not available in the sandbox`,
+                        reason: 'Tool implementations run in an isolated sandbox to prevent arbitrary code execution on the host. Only pure computation using the provided input is allowed.',
+                        toolName,
+                        suggestion: 'Return a computed value based solely on the input argument. If you need external data (HTTP, files, env vars), pass it in via the tool input schema instead of accessing it at runtime.'
+                    });
+                }
+
+                // Re-throw other errors (timeout, syntax errors, etc.)
+                throw runError;
+            }
+
+            // Parse result back
+            try {
+                const parsed = JSON.parse(rawResult);
+                return typeof parsed === 'string' ? parsed : JSON.stringify(parsed);
+            } catch {
+                return rawResult ?? 'null';
+            }
+        } finally {
+            isolate.dispose();
+        }
+    }
+
+    private prepareTools(toolConfigs: any[], context: NodeContext, agentConfig: AgentConfig): Tool[] {
+        const memoryMB = agentConfig.sandboxMemoryMB ?? 128;
+        const timeoutMs = agentConfig.sandboxTimeoutMs ?? 5000;
+
         return toolConfigs.map(toolConfig => {
             return new DynamicTool({
                 name: toolConfig.name,
@@ -166,14 +322,22 @@ export class AgentNode implements BaseNode {
                 func: async (input: any) => {
                     logger.info(`Executing tool: ${toolConfig.name}`, { input });
 
-                    // If implementation is provided, execute it
+                    // If implementation is provided, execute it inside isolated-vm sandbox
                     if (toolConfig.implementation) {
                         try {
-                            // Execute custom tool implementation
-                            const func = new Function('input', 'context', toolConfig.implementation);
-                            const result = await func(input, context);
-                            return typeof result === 'string' ? result : JSON.stringify(result);
+                            return await this.executeSandboxedTool(
+                                toolConfig.implementation,
+                                input,
+                                context,
+                                toolConfig.name,
+                                memoryMB,
+                                timeoutMs
+                            );
                         } catch (error) {
+                            if (error instanceof SandboxViolationError) {
+                                logger.error(`Sandbox violation in tool "${toolConfig.name}":`, error);
+                                throw error;
+                            }
                             logger.error(`Tool ${toolConfig.name} execution failed:`, error as Error);
                             return `Error executing tool: ${error}`;
                         }
@@ -310,7 +474,8 @@ export class AgentNode implements BaseNode {
                 provider,
                 requestedModel,
                 primaryApiKey,
-                { temperature, maxTokens, timeout }
+                { temperature, maxTokens, timeout },
+                tenantContext
             );
 
             if (initializedModel) {
@@ -343,8 +508,8 @@ export class AgentNode implements BaseNode {
                     configuration: {
                         baseURL: 'https://openrouter.ai/api/v1',
                         defaultHeaders: {
-                            'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                            'X-Title': 'NextJS Engine (AgentNode Fallback)'
+                            ...getOpenRouterHeaders(tenantContext),
+                            'X-Title': 'f8synapse Engine (AgentNode Fallback)'
                         }
                     }
                 });
@@ -380,7 +545,8 @@ export class AgentNode implements BaseNode {
         provider: string,
         model: string,
         apiKey: string,
-        options: { temperature: number; maxTokens: number; timeout: number }
+        options: { temperature: number; maxTokens: number; timeout: number },
+        tenantContext?: TenantContext
     ): Promise<any> {
         const { temperature, maxTokens, timeout } = options;
 
@@ -421,8 +587,8 @@ export class AgentNode implements BaseNode {
                         configuration: {
                             baseURL: 'https://openrouter.ai/api/v1',
                             defaultHeaders: {
-                                'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                                'X-Title': 'NextJS Engine'
+                                ...getOpenRouterHeaders(tenantContext),
+                                'X-Title': 'f8synapse Engine'
                             }
                         }
                     });
@@ -562,8 +728,8 @@ export class AgentNode implements BaseNode {
                 configuration: {
                     baseURL: 'https://openrouter.ai/api/v1',
                     defaultHeaders: {
-                        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                        'X-Title': 'NextJS Engine (Agent Runtime Fallback)'
+                        ...getOpenRouterHeaders(tenantContext),
+                        'X-Title': 'f8synapse Engine (Agent Runtime Fallback)'
                     }
                 }
             });

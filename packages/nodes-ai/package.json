@@ -39,6 +39,14 @@
     "openai": "^6.16.0",
     "zod": "^4.3.5"
   },
+  "peerDependencies": {
+    "isolated-vm": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "isolated-vm": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "publint": "^0.3.17",
     "tsdown": "^0.20.1",
