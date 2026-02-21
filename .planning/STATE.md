@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 2 of 5 (Test Coverage + Documentation)
-Plan: 4 of 6 in current phase
-Status: Phase 02 in progress — plan 04 complete
-Last activity: 2026-02-21 — Plan 02-04 complete (WorkflowValidator DFS cycle detection, variable flow, security constraints + DX-03 StorageManager errors)
+Plan: 5 of 6 in current phase (PLAN COMPLETE)
+Status: Phase 02 in progress — plan 05 complete
+Last activity: 2026-02-21 — Plan 02-05 complete (README, Getting Started, Node Reference, Multi-Tenant Setup, AI Provider Configuration — all 5 docs)
 
-Progress: [███░░░░░░░] 18% (9/50 plans across all phases)
+Progress: [████░░░░░░] 20% (10/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9 (5 phase-01 + 4 phase-02)
-- Average duration: ~7.6 min
-- Total execution time: ~68 min
+- Total plans completed: 10 (5 phase-01 + 5 phase-02)
+- Average duration: ~7.3 min
+- Total execution time: ~73 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
-| 02-test-coverage-documentation | 4/6 (in progress) | ~32 min | ~8 min |
+| 02-test-coverage-documentation | 5/6 (in progress) | ~37 min | ~7.4 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-05 (~10 min), 02-01 (~8 min), 02-02 (~8 min), 02-03 (~8 min), 02-04 (~8 min)
+- Last 5 plans: 02-01 (~8 min), 02-02 (~8 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min)
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -67,6 +67,9 @@ Recent decisions affecting current work:
 - [02-01]: CheckpointResume tests inject MemoryExecutionStore via createWorkflowEngine factory config.store
 - [Phase 02]: validateCircularDependencies builds adjacency list from both structural (next/onError) and data-flow (variable reference) edges — cycles trigger same detection regardless of edge type
 - [Phase 02]: DX-03: StorageManager optional dependency errors include exact pnpm install command and createWorkflowEngine() config snippet — no reference to non-existent adapter packages
+- [02-05]: docs: node config schemas read directly from TypeScript source — no invented parameters
+- [02-05]: docs: multi-tenant guide documents Phase 1 security fixes explicitly as guarantees for developers to rely on
+- [02-05]: docs: AI provider guide covers both node-level (LlmNode/AgentNode) and adapter-level (FallbackAwareProvider) fallback patterns
 
 ### Pending Todos
 
@@ -81,5 +84,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 02-01-PLAN.md (Vitest v4 upgrade, security regression tests, checkpoint/resume tests) — SUMMARY.md created.
-Resume file: .planning/phases/02-test-coverage-documentation/02-05-PLAN.md
+Stopped at: Completed 02-05-PLAN.md (README, Getting Started, Node Reference, Multi-Tenant Setup, AI Provider Configuration) — SUMMARY.md created.
+Resume file: .planning/phases/02-test-coverage-documentation/02-06-PLAN.md (Phase 2 final plan)
