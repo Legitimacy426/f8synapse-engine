@@ -1,0 +1,128 @@
+# Roadmap: F8 Synapse Engine
+
+## Overview
+
+The engine has a strong existing foundation — 22 node types, multi-provider AI fallback, checkpoint/resume, and 5 persistence backends — but is not yet publishable. This milestone hardens the core (security vulnerabilities, reliability bugs, test coverage), establishes public discoverability (documentation, npm publish), then extends into the MCP and A2A ecosystems that make f8synapse uniquely competitive. Five phases, ordered so each gate is meaningful: you cannot publish safely until Phase 1 and 2 are complete; you cannot be ecosystem-competitive until Phase 3 and 4 are complete; you cannot call it production-grade until Phase 5 is complete.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Security Hardening + Reliability** - Fix all pre-publish blockers: RCE, race condition, secret leakage, schema cleanup, observability wiring
+- [ ] **Phase 2: Test Coverage + Documentation** - Establish 30%+ test coverage floor and ship all documentation required for first public npm presence
+- [ ] **Phase 3: MCP Integration** - Ship `@f8synapse/nodes-mcp` with McpToolNode and MCP Server adapter — 1,000+ integrations, first-mover advantage
+- [ ] **Phase 4: A2A Agent Interoperability** - Implement A2A protocol server and client node — engine becomes a first-class multi-agent citizen
+- [ ] **Phase 5: DX, Ecosystem + Publish** - Fluent SDK, OpenTelemetry export, triggers, PostgreSQL adapter, concurrency limits, first npm publish
+
+## Phase Details
+
+### Phase 1: Security Hardening + Reliability
+**Goal**: The engine executes workflows safely — no RCE, no cross-tenant secret leakage, no state corruption under parallel load, no stale V1 schema confusion
+**Depends on**: Nothing (first phase)
+**Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, REL-01, REL-02, REL-03, OBS-01, OBS-03, SCH-01, SCH-02, SCH-03, SCH-04, SCH-05
+**Success Criteria** (what must be TRUE):
+  1. A workflow that uses AgentNode with a malicious tool implementation attempting `process.env` access is blocked by the isolated-vm sandbox — not by convention
+  2. A developer embedding the engine in a multi-tenant SaaS application can create Tenant A and Tenant B with different secrets and verify Tenant A cannot read Tenant B's secrets under any code path, including EnvSecretsAdapter
+  3. Fifty concurrent parallel workflow nodes complete without any execution state corruption — `last_result` values from each branch remain isolated and merge correctly
+  4. A V1 workflow JSON fed to the engine produces a clear migration error with a conversion path rather than silent wrong behavior
+  5. ESLint runs on every `pnpm build` across all packages and fails the build if `new Function()`, `eval`, or `Math.random()` for IDs appear anywhere in source
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: Fix AgentNode RCE (isolated-vm), UUID generation (crypto.randomUUID), and remove hardcoded NEXT_PUBLIC_APP_URL
+- [ ] 01-02: Fix DAG race condition (immutable snapshot pattern), implement real ParallelNode, fix resumeFromCheckpoint status
+- [ ] 01-03: Fix EnvSecretsAdapter tenant isolation and wire HttpRequestNode SSRF protection
+- [ ] 01-04: Drop V1 schema, add migration utility, fix `any` types in public API, fix ioredis/sqlite3 peer deps, extract persistence adapters
+- [ ] 01-05: Wire ObservabilityManager into ExecutionOrchestrator, configure ESLint v10 with security rules
+
+### Phase 2: Test Coverage + Documentation
+**Goal**: The engine is verifiably correct (30%+ coverage, Phase 1 security fixes have regression tests) and discoverable by developers who have never heard of it (complete documentation set)
+**Depends on**: Phase 1
+**Requirements**: OBS-04, OBS-05, DOC-01, DOC-02, DOC-03, DOC-04, DOC-05, DOC-06, DX-02, DX-03
+**Success Criteria** (what must be TRUE):
+  1. Running `pnpm test --coverage` in the engine package shows coverage at or above 30%, and CI fails the build if it drops below that threshold
+  2. A developer who has never seen f8synapse before can follow the Getting Started guide, install the package, run a first workflow, and get output within 15 minutes
+  3. A developer looking for how to configure multi-tenant secrets can find the answer in the Multi-Tenant Setup guide without reading source code
+  4. WorkflowValidator catches circular dependency references and returns a structured error identifying the cycle before execution begins
+  5. When a developer attempts to use `adapter-redis` without installing it, the error message says exactly which package to install rather than throwing a generic import error
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: Vitest v4 upgrade, write security regression tests (AgentNode isolation, tenant secrets, DAG stress test, checkpoint/resume)
+- [ ] 02-02: Write core engine tests (WorkflowEngine, ExecutionOrchestrator, StorageManager, ConditionalNode, HttpRequestNode) to reach 30%+ coverage
+- [ ] 02-03: Configure coverage thresholds in CI, run publint checks, verify pnpm pack --dry-run produces clean tarballs
+- [ ] 02-04: Complete WorkflowValidator (circular dependency detection, variable flow validation, security constraints)
+- [ ] 02-05: Write README, Getting Started guide, Node Reference, Multi-Tenant Setup guide, AI Provider Configuration guide
+- [ ] 02-06: Create 5-10 example workflows (hello world, HTTP integration, AI generation, conditional routing, multi-agent)
+
+### Phase 3: MCP Integration
+**Goal**: Developers can call any MCP-compatible tool server from a workflow step and expose their f8synapse workflows as MCP tools for Claude Desktop, Cursor, or any MCP client
+**Depends on**: Phase 2
+**Requirements**: MCP-01, MCP-02, MCP-03, MCP-04, MCP-05, MCP-06
+**Success Criteria** (what must be TRUE):
+  1. A developer can add an McpToolNode to a workflow, point it at a running filesystem MCP server, and execute a file-read tool — the result flows into the next workflow node as a normal output
+  2. Two tenants connecting to the same MCP server each maintain their own connection pool — closing one tenant's MCP client does not affect the other tenant's active connections
+  3. A workflow that calls tools from two different MCP servers never produces a naming conflict — tool names are always prefixed `{serverName}__{toolName}`
+  4. A developer can run the MCP Server adapter and connect Claude Desktop to it — Claude Desktop sees the engine's workflows listed as callable tools
+  5. Installing `@f8synapse/nodes-mcp` is optional — applications that don't use MCP do not have `@modelcontextprotocol/sdk` in their dependency tree
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: Create `@f8synapse/nodes-mcp` package, implement McpClientManager in TenantContext (per-tenant lazy-connect pool)
+- [ ] 03-02: Implement McpToolNode (StdioClientTransport + StreamableHTTPClientTransport), tool name prefixing
+- [ ] 03-03: Implement MCP Server adapter exposing workflows as MCP tools, enforce stderr-only logging, integration test with MCP Inspector
+
+### Phase 4: A2A Agent Interoperability
+**Goal**: The engine can receive inbound A2A tasks from external agents and delegate workflow steps to remote A2A-compatible agents — it is a first-class participant in multi-agent ecosystems
+**Depends on**: Phase 3
+**Requirements**: A2A-01, A2A-02, A2A-03, A2A-04, A2A-05, A2A-06
+**Success Criteria** (what must be TRUE):
+  1. An external A2A-compatible agent (e.g., Claude with A2A support) can discover the engine's capabilities by fetching `/.well-known/agent.json` and see a valid, signed Agent Card
+  2. A developer can submit an A2A task to the engine's TaskManager endpoint, check its status, and receive the completed result — and this state survives a server restart because it is stored via StorageManager
+  3. A workflow node can delegate a sub-task to a remote A2A agent and receive the response as node output, enabling multi-agent orchestration without manual HTTP wiring
+  4. A malformed or prompt-injection-containing A2A task input is rejected at the Zod validation boundary before any workflow execution begins
+  5. Agent Card responses include a cryptographic signature that recipients can verify — spoofed cards fail signature validation
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: Research A2A SDK v0.3.10 API surface (Agent Card signing, SSE streaming semantics) before implementation
+- [ ] 04-02: Implement A2AServer + TaskManager (inbound task lifecycle: send, get, cancel), Agent Card endpoint, durable task state via StorageManager
+- [ ] 04-03: Implement A2AAgentNode in nodes-ai (outbound A2A delegation), Agent Card signing, Zod validation on all task inputs
+
+### Phase 5: DX, Ecosystem + Publish
+**Goal**: f8synapse 0.1.0 is published to npm, passes all publish validation, and ships the DX and ecosystem features (fluent builder, OTel, triggers, PostgreSQL, concurrency limits) that make it competitive with Inngest and Trigger.dev
+**Depends on**: Phase 4
+**Requirements**: REL-04, REL-05, OBS-02, DX-01, DX-04, DX-05, TRG-01, TRG-02, TRG-03, TRG-04, PER-01, PER-02, PER-03
+**Success Criteria** (what must be TRUE):
+  1. A developer can construct a multi-step AI workflow entirely in TypeScript using the fluent builder API without writing raw JSON — `workflow().node(...).then(...)` — and execute it against the engine
+  2. A developer embedding the engine can configure an OTLP endpoint and see execution spans appear in Datadog, Grafana, or Honeycomb with node-level timing
+  3. A cron trigger fires a workflow on schedule, and a webhook trigger fires a workflow when an external HTTP POST arrives — both work without any custom polling code
+  4. A multi-tenant deployment where one tenant submits 1,000 concurrent workflow executions does not starve other tenants — per-tenant concurrency limits are enforced
+  5. `pnpm publish` succeeds for all six packages with zero publint errors, zero `workspace:*` strings in tarballs, and packages install cleanly in a fresh Node.js v22 project
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: Per-tenant concurrency limits (REL-04) and rate limiting enforcement (REL-05)
+- [ ] 05-02: OpenTelemetry OTLP export — wire TracingManager to @opentelemetry/sdk-node with AI semantic conventions
+- [ ] 05-03: TypeScript fluent builder API in @f8synapse/sdk (workflow().node(...).then(...) serializes to V2 JSON)
+- [ ] 05-04: Cron/scheduled triggers (IScheduler + node-cron), webhook/event triggers (HTTP endpoint to IEventBus)
+- [ ] 05-05: WaitForApprovalNode (human-in-the-loop, checkpoint/resume infrastructure), ensure Convex and Memory adapters are production-ready
+- [ ] 05-06: PostgreSQL adapter (@f8synapse/adapter-postgres) implementing IExecutionStore and ISecretsAdapter
+- [ ] 05-07: First npm publish (0.1.0) — publint checks, pnpm pack --dry-run verification, publish all six packages
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Security Hardening + Reliability | 0/5 | Not started | - |
+| 2. Test Coverage + Documentation | 0/6 | Not started | - |
+| 3. MCP Integration | 0/3 | Not started | - |
+| 4. A2A Agent Interoperability | 0/3 | Not started | - |
+| 5. DX, Ecosystem + Publish | 0/7 | Not started | - |
