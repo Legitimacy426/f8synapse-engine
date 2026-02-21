@@ -936,30 +936,64 @@ export class ExecutionOrchestrator {
 
     // Execute nodes in parallel batches
     while (readyNodes.length > 0 && execution.status === 'running') {
-      // Execute all ready nodes in parallel
-      const nodePromises = readyNodes.map(async (nodeId) => {
+      // Create an immutable snapshot of execution state for each parallel branch.
+      // This prevents concurrent branches from mutating shared state (results,
+      // variables, last_result) — a critical correctness requirement for DAG execution.
+      const branchSnapshots = readyNodes.map(nodeId => ({
+        nodeId,
+        snapshot: structuredClone(execution) as WorkflowExecution
+      }));
+
+      // Execute all ready nodes in parallel, each with its own isolated snapshot
+      const nodePromises = branchSnapshots.map(async ({ nodeId, snapshot }) => {
         inProgressNodes.add(nodeId);
 
         try {
-          await this.executeSingleNodeInDAG(workflow, execution, nodeId);
-          return { nodeId, success: true };
+          await this.executeSingleNodeInDAG(workflow, snapshot, nodeId);
+          return { nodeId, success: true, snapshot };
         } catch (error) {
           logger.error(`Node execution failed in DAG: ${nodeId}`, {
             error: error instanceof Error ? error.message : String(error),
             workflowId: execution.workflowId
           });
-          return { nodeId, success: false, error };
+          return { nodeId, success: false, error, snapshot };
         }
       });
 
       // Wait for all nodes in this batch to complete
       const results = await Promise.all(nodePromises);
 
-      // Process results and update completed nodes
+      // Process results and update completed nodes.
+      // Merge only the specific node's result from each branch snapshot back into
+      // the main execution — do NOT blindly merge variables to avoid cross-branch
+      // contamination.
       for (const result of results) {
         inProgressNodes.delete(result.nodeId);
 
         if (result.success) {
+          // Merge this node's result from the branch snapshot into the main execution
+          if (result.snapshot.results[result.nodeId] !== undefined) {
+            execution.results[result.nodeId] = result.snapshot.results[result.nodeId];
+          }
+          // Merge this node's scoped variable (e.g. nodeId_result) but not last_result
+          // to avoid race conditions where the last branch to write wins arbitrarily
+          const scopedKey = `${result.nodeId}_result`;
+          if (result.snapshot.variables[scopedKey] !== undefined) {
+            execution.variables[scopedKey] = result.snapshot.variables[scopedKey];
+          }
+          // Track node errors from branches
+          if (result.snapshot.nodeErrors && result.snapshot.nodeErrors.length > 0) {
+            const branchErrors = result.snapshot.nodeErrors.filter(
+              e => e.nodeId === result.nodeId
+            );
+            if (branchErrors.length > 0) {
+              if (!execution.nodeErrors) {
+                execution.nodeErrors = [];
+              }
+              execution.nodeErrors.push(...branchErrors);
+            }
+          }
+
           completedNodes.add(result.nodeId);
           logger.debug(`Node completed in DAG: ${result.nodeId}`, {
             workflowId: execution.workflowId,
