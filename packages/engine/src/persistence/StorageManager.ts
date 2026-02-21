@@ -113,8 +113,7 @@ export class StorageManager {
           throw new Error(
             'Redis storage requires the "ioredis" package.\n' +
             'Install it: pnpm add ioredis\n' +
-            'Then configure ioredis as a peer dependency in your project.\n' +
-            'RedisExecutionStore is included in @f8synapse/engine but requires ioredis as a peer dependency.'
+            'Then pass { provider: \'redis\', connection: { host: \'localhost\', port: 6379 } } to createWorkflowEngine().'
           );
         }
       }
@@ -129,7 +128,7 @@ export class StorageManager {
           throw new Error(
             'SQLite storage requires the "sqlite3" package.\n' +
             'Install it: pnpm add sqlite3\n' +
-            'SQLiteExecutionStore is included in @f8synapse/engine but requires sqlite3 as a peer dependency.'
+            'Then pass { provider: \'sqlite\', connection: { database: \'./my-workflows.db\' } } to createWorkflowEngine().'
           );
         }
       }
