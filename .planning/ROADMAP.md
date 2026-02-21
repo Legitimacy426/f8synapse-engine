@@ -69,12 +69,12 @@ Plans:
   3. A workflow that calls tools from two different MCP servers never produces a naming conflict — tool names are always prefixed `{serverName}__{toolName}`
   4. A developer can run the MCP Server adapter and connect Claude Desktop to it — Claude Desktop sees the engine's workflows listed as callable tools
   5. Installing `@f8synapse/nodes-mcp` is optional — applications that don't use MCP do not have `@modelcontextprotocol/sdk` in their dependency tree
-**Plans**: TBD
+**Plans:** 3 plans in 2 waves
 
 Plans:
-- [ ] 03-01: Create `@f8synapse/nodes-mcp` package, implement McpClientManager in TenantContext (per-tenant lazy-connect pool)
-- [ ] 03-02: Implement McpToolNode (StdioClientTransport + StreamableHTTPClientTransport), tool name prefixing
-- [ ] 03-03: Implement MCP Server adapter exposing workflows as MCP tools, enforce stderr-only logging, integration test with MCP Inspector
+- [ ] 03-01-PLAN.md — Scaffold @f8synapse/nodes-mcp package, McpClientManager per-tenant pool, IMcpClientManager interface on TenantContext [Wave 1]
+- [ ] 03-02-PLAN.md — McpToolNode implementation, tool name prefixing, unit tests for McpToolNode and McpClientManager [Wave 2]
+- [ ] 03-03-PLAN.md — MCP Server adapter (startMcpServer), stderr-only logging, unit tests for McpServerAdapter [Wave 2]
 
 ### Phase 4: A2A Agent Interoperability
 **Goal**: The engine can receive inbound A2A tasks from external agents and delegate workflow steps to remote A2A-compatible agents — it is a first-class participant in multi-agent ecosystems
