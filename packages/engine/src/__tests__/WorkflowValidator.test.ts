@@ -31,7 +31,7 @@ function makeWorkflow(overrides: Partial<WorkflowDefinition> = {}): WorkflowDefi
 function makeRegistry(): NodeRegistry {
   const registry = new NodeRegistry();
   // Register a minimal node type so validateNodes doesn't reject our test nodes
-  registry.register('http', {
+  registry.register({
     type: 'http',
     execute: async () => ({ success: true, output: {} }),
   } as any);

@@ -1,6 +1,7 @@
 import { WorkflowDefinition } from '../types/node';
 import { logger } from '../utils/logger';
 import { NodeRegistry } from './NodeRegistry';
+import { isPrivateIP, isMetadataEndpoint } from '../utils/security';
 
 /**
  * Validation result structure for workflow validation
@@ -13,16 +14,16 @@ export interface ValidationResult {
 
 /**
  * WorkflowValidator - Validation for AI-generated workflows
- * 
+ *
  * Core component responsible for validating workflow definitions before execution.
  * Designed for AI-native workflows with comprehensive validation for dynamic content.
- * 
+ *
  * Key principles from VISION.md:
  * - AI-Native: Validates AI-generated workflow definitions (dynamic, programmatic creation)
  * - Deterministic: Ensures workflows are explainable, testable, and predictable
  * - Composable: Validates universal workflow patterns and node compositions
  * - Service Agnostic: Validation logic independent of specific node implementations
- * 
+ *
  * @example
  * ```typescript
  * const validator = new WorkflowValidator(nodeRegistry);
@@ -40,15 +41,16 @@ export class WorkflowValidator {
 
   /**
    * Validates a workflow definition for structural correctness and AI-safety
-   * 
+   *
    * Performs comprehensive validation including:
    * - Required fields validation (name, version, startNode, nodes)
    * - Node type registration verification
    * - Node reference and dependency validation
    * - Node configuration validity checks
-   * - Circular dependency detection (future enhancement)
-   * - AI-generated workflow safety checks
-   * 
+   * - Circular dependency detection via DFS
+   * - Variable flow validation
+   * - Security constraint enforcement
+   *
    * @param workflow - Workflow definition to validate
    * @returns Validation result with boolean status, errors, and optional warnings
    */
@@ -62,7 +64,13 @@ export class WorkflowValidator {
     // Validate node definitions and references
     this.validateNodes(workflow, errors, warnings);
 
-    // Future: AI-specific validations
+    // Detect circular dependencies
+    const cycles = this.validateCircularDependencies(workflow);
+    for (const cycle of cycles) {
+      errors.push(`Circular dependency detected: ${cycle.join(' -> ')}`);
+    }
+
+    // AI-specific validations
     this.validateAIWorkflowPatterns(workflow, warnings);
 
     const result: ValidationResult = {
@@ -72,13 +80,13 @@ export class WorkflowValidator {
     };
 
     if (!result.valid) {
-      logger.warn(`Workflow validation failed: ${workflow.name || 'Unknown'}`, { 
+      logger.warn(`Workflow validation failed: ${workflow.name || 'Unknown'}`, {
         errors: result.errors,
         warnings: result.warnings,
         tenantId: this.tenantId
       });
     } else if (warnings.length > 0) {
-      logger.info(`Workflow validation passed with warnings: ${workflow.name}`, { 
+      logger.info(`Workflow validation passed with warnings: ${workflow.name}`, {
         warnings: result.warnings,
         tenantId: this.tenantId
       });
@@ -93,7 +101,7 @@ export class WorkflowValidator {
 
   /**
    * Validates basic workflow structure requirements
-   * 
+   *
    * @param workflow - Workflow definition to validate
    * @param errors - Array to collect validation errors
    * @private
@@ -124,7 +132,7 @@ export class WorkflowValidator {
 
   /**
    * Validates all nodes in the workflow
-   * 
+   *
    * @param workflow - Workflow definition to validate
    * @param errors - Array to collect validation errors
    * @param warnings - Array to collect validation warnings
@@ -141,9 +149,9 @@ export class WorkflowValidator {
     // Validate each node definition
     for (const [nodeId, nodeDef] of Object.entries(workflow.nodes)) {
       nodeIds.add(nodeId);
-      
+
       this.validateSingleNode(nodeId, nodeDef, errors, warnings);
-      
+
       // Collect referenced nodes for orphan detection
       if (nodeDef.next) {
         referencedNodes.add(nodeDef.next);
@@ -155,14 +163,14 @@ export class WorkflowValidator {
 
     // Validate node references
     this.validateNodeReferences(workflow, nodeIds, errors);
-    
+
     // Check for orphaned nodes (nodes that are never referenced)
     this.detectOrphanedNodes(workflow, nodeIds, referencedNodes, warnings);
   }
 
   /**
    * Validates a single node definition
-   * 
+   *
    * @param nodeId - ID of the node being validated
    * @param nodeDef - Node definition to validate
    * @param errors - Array to collect validation errors
@@ -197,7 +205,7 @@ export class WorkflowValidator {
 
   /**
    * Validates node references (next, onError) exist in the workflow
-   * 
+   *
    * @param workflow - Workflow definition to validate
    * @param nodeIds - Set of all node IDs in the workflow
    * @param errors - Array to collect validation errors
@@ -220,7 +228,7 @@ export class WorkflowValidator {
   /**
    * Detects orphaned nodes that are never referenced
    * Important for AI-generated workflows that might create unused nodes
-   * 
+   *
    * @param workflow - Workflow definition to validate
    * @param nodeIds - Set of all node IDs in the workflow
    * @param referencedNodes - Set of nodes that are referenced by others
@@ -228,9 +236,9 @@ export class WorkflowValidator {
    * @private
    */
   private detectOrphanedNodes(
-    workflow: WorkflowDefinition, 
-    nodeIds: Set<string>, 
-    referencedNodes: Set<string>, 
+    workflow: WorkflowDefinition,
+    nodeIds: Set<string>,
+    referencedNodes: Set<string>,
     warnings: string[]
   ): void {
     // Add start node to referenced nodes
@@ -249,66 +257,215 @@ export class WorkflowValidator {
   /**
    * AI-specific workflow pattern validation
    * Validates patterns commonly used in AI-generated workflows
-   * 
+   *
    * @param workflow - Workflow definition to validate
    * @param warnings - Array to collect validation warnings
    * @private
-   * @alpha This is for Stage 2 AI-assisted planning features
    */
   private validateAIWorkflowPatterns(workflow: WorkflowDefinition, _warnings: string[]): void {
-    // Future: Validate common AI workflow patterns
-    // - Data flow patterns (extract -> transform -> load)
-    // - Error handling completeness
-    // - Variable naming conventions
-    // - Circular dependency detection
-    // - Resource usage patterns
-
-    // Placeholder for AI-specific validations
     logger.debug(`AI workflow pattern validation for: ${workflow.name} - Stage 2 feature`);
   }
 
   /**
-   * Future: Validates workflow for circular dependencies
-   * Critical for AI-generated workflows that might create cycles
-   * 
-   * @param workflow - Workflow definition to validate
-   * @returns Array of circular dependency paths found
-   * @alpha This is a placeholder for Stage 2 AI-assisted planning features
+   * Recursively extracts all string values from a config object.
+   * Used to scan configs for template references and URL patterns.
+   *
+   * @param obj - The object to traverse
+   * @returns Array of all string values found
+   * @private
    */
-  validateCircularDependencies(workflow: WorkflowDefinition): string[][] {
-    // Placeholder for circular dependency detection
-    // Will use graph traversal to detect cycles in node references
-    logger.debug(`Circular dependency validation for: ${workflow.name} - Stage 2 feature`);
+  private extractConfigStrings(obj: unknown): string[] {
+    if (typeof obj === 'string') {
+      return [obj];
+    }
+    if (Array.isArray(obj)) {
+      return obj.flatMap(item => this.extractConfigStrings(item));
+    }
+    if (obj !== null && typeof obj === 'object') {
+      return Object.values(obj).flatMap(val => this.extractConfigStrings(val));
+    }
     return [];
   }
 
   /**
-   * Future: Validates workflow variable usage and data flow
-   * Ensures variables are defined before use and data flows correctly
-   * 
-   * @param workflow - Workflow definition to validate
-   * @returns Validation result for variable usage
-   * @alpha This is a placeholder for Stage 2 AI-assisted planning features
+   * Extracts all {{nodeId.field}} variable references from a config value.
+   *
+   * @param value - String or object to scan
+   * @returns Array of referenced node IDs
+   * @private
    */
-  validateVariableFlow(workflow: WorkflowDefinition): ValidationResult {
-    // Placeholder for variable flow validation
-    // Will analyze variable definitions, usage, and data dependencies
-    logger.debug(`Variable flow validation for: ${workflow.name} - Stage 2 feature`);
-    return { valid: true, errors: [] };
+  private extractVariableRefs(value: unknown): string[] {
+    const strings = this.extractConfigStrings(value);
+    const nodeIds: string[] = [];
+    const pattern = /\{\{(\w+)\.\w+\}\}/g;
+    for (const s of strings) {
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(s)) !== null) {
+        nodeIds.push(match[1]);
+      }
+    }
+    return nodeIds;
   }
 
   /**
-   * Future: Validates workflow security constraints for AI-generated content
-   * Ensures AI-generated workflows don't violate security policies
-   * 
+   * Validates workflow for circular dependencies using DFS with gray/black coloring.
+   *
+   * Detects cycles via two edge types:
+   * a. Structural edges: node.next, node.onError
+   * b. Data-flow edges: {{nodeId.field}} variable references in configs
+   *
+   * @param workflow - Workflow definition to validate
+   * @returns Array of cycles (each cycle is array of node IDs forming the loop)
+   */
+  validateCircularDependencies(workflow: WorkflowDefinition): string[][] {
+    if (!workflow.nodes) {
+      return [];
+    }
+
+    const nodes = workflow.nodes;
+    const nodeIds = Object.keys(nodes);
+
+    // Build adjacency list from structural + data-flow edges
+    const adjacency = new Map<string, Set<string>>();
+    for (const nodeId of nodeIds) {
+      adjacency.set(nodeId, new Set());
+    }
+
+    for (const [nodeId, nodeDef] of Object.entries(nodes)) {
+      const neighbors = adjacency.get(nodeId)!;
+
+      // Structural edges
+      if (nodeDef.next && adjacency.has(nodeDef.next)) {
+        neighbors.add(nodeDef.next);
+      }
+      if (nodeDef.onError && adjacency.has(nodeDef.onError)) {
+        neighbors.add(nodeDef.onError);
+      }
+
+      // Data-flow edges from config variable references
+      const refs = this.extractVariableRefs(nodeDef.config);
+      for (const refNodeId of refs) {
+        if (adjacency.has(refNodeId)) {
+          neighbors.add(refNodeId);
+        }
+      }
+    }
+
+    // DFS with WHITE/GRAY/BLACK coloring to detect cycles
+    type Color = 'white' | 'gray' | 'black';
+    const color = new Map<string, Color>();
+    const parent = new Map<string, string | null>();
+    const cycles: string[][] = [];
+
+    for (const nodeId of nodeIds) {
+      color.set(nodeId, 'white');
+      parent.set(nodeId, null);
+    }
+
+    const stack: string[] = [];
+
+    const dfs = (nodeId: string): void => {
+      color.set(nodeId, 'gray');
+      stack.push(nodeId);
+
+      for (const neighbor of adjacency.get(nodeId) || []) {
+        if (color.get(neighbor) === 'gray') {
+          // Found a back edge — extract the cycle from the current stack
+          const cycleStart = stack.indexOf(neighbor);
+          if (cycleStart !== -1) {
+            const cycle = [...stack.slice(cycleStart), neighbor];
+            cycles.push(cycle);
+          }
+        } else if (color.get(neighbor) === 'white') {
+          parent.set(neighbor, nodeId);
+          dfs(neighbor);
+        }
+      }
+
+      stack.pop();
+      color.set(nodeId, 'black');
+    };
+
+    for (const nodeId of nodeIds) {
+      if (color.get(nodeId) === 'white') {
+        dfs(nodeId);
+      }
+    }
+
+    return cycles;
+  }
+
+  /**
+   * Validates workflow variable usage and data flow.
+   * Ensures {{nodeId.field}} references point to nodes that exist in the workflow.
+   *
+   * @param workflow - Workflow definition to validate
+   * @returns Validation result for variable usage
+   */
+  validateVariableFlow(workflow: WorkflowDefinition): ValidationResult {
+    if (!workflow.nodes) {
+      return { valid: true, errors: [] };
+    }
+
+    const nodeIds = new Set(Object.keys(workflow.nodes));
+    const errors: string[] = [];
+
+    for (const [nodeId, nodeDef] of Object.entries(workflow.nodes)) {
+      const refs = this.extractVariableRefs(nodeDef.config);
+      for (const refNodeId of refs) {
+        if (!nodeIds.has(refNodeId)) {
+          errors.push(
+            `Node "${nodeId}" references non-existent node "${refNodeId}" via {{${refNodeId}.*}}`
+          );
+        }
+      }
+    }
+
+    return { valid: errors.length === 0, errors };
+  }
+
+  /**
+   * Validates workflow security constraints for AI-generated content.
+   * Scans node configs for URL-like strings and blocks private IP / metadata endpoint URLs.
+   *
    * @param workflow - Workflow definition to validate
    * @returns Security validation result
-   * @alpha This is a placeholder for Stage 2 AI-assisted planning features
    */
   validateSecurityConstraints(workflow: WorkflowDefinition): ValidationResult {
-    // Placeholder for security validation
-    // Will validate file access, network requests, resource limits, etc.
-    logger.debug(`Security constraint validation for: ${workflow.name} - Stage 2 feature`);
-    return { valid: true, errors: [] };
+    if (!workflow.nodes) {
+      return { valid: true, errors: [] };
+    }
+
+    const errors: string[] = [];
+    const urlPattern = /https?:\/\/[^\s"']+/g;
+
+    for (const [nodeId, nodeDef] of Object.entries(workflow.nodes)) {
+      const configStrings = this.extractConfigStrings(nodeDef.config);
+
+      for (const str of configStrings) {
+        let match: RegExpExecArray | null;
+        while ((match = urlPattern.exec(str)) !== null) {
+          const rawUrl = match[0];
+          try {
+            const parsed = new URL(rawUrl);
+            const hostname = parsed.hostname.toLowerCase();
+
+            if (isMetadataEndpoint(hostname)) {
+              errors.push(
+                `Node "${nodeId}" config contains a blocked metadata endpoint URL: ${rawUrl}`
+              );
+            } else if (isPrivateIP(hostname)) {
+              errors.push(
+                `Node "${nodeId}" config contains a blocked private IP URL: ${rawUrl}`
+              );
+            }
+          } catch {
+            // Not a valid URL — skip
+          }
+        }
+      }
+    }
+
+    return { valid: errors.length === 0, errors };
   }
 }
