@@ -89,6 +89,22 @@ console.log(result.status); // "completed"
 - **Observability hooks** — pluggable ObservabilityManager for node-level metrics and security events
 - **JSON-defined workflows** — no code required for workflow logic; workflows are plain JSON objects
 
+## Examples
+
+Seven runnable TypeScript examples — copy, run, learn:
+
+| # | Example | What it shows |
+|---|---------|---------------|
+| 01 | [Hello World](examples/01-hello-world.ts) | Minimal workflow — run in under a minute |
+| 02 | [HTTP Integration](examples/02-http-integration.ts) | Fetch a public API, extract a field |
+| 03 | [AI Generation](examples/03-ai-generation.ts) | OpenAI prompt with graceful API key error handling |
+| 04 | [Conditional Routing](examples/04-conditional-routing.ts) | Branch execution on a variable value |
+| 05 | [Multi-Agent](examples/05-multi-agent.ts) | Agent with sandboxed tool calls |
+| 06 | [Parallel Execution](examples/06-parallel-execution.ts) | Three concurrent branches, merged results |
+| 07 | [Checkpoint / Resume](examples/07-checkpoint-resume.ts) | Pause, persist, and resume a workflow |
+
+See [examples/README.md](examples/README.md) for prerequisites and run commands.
+
 ## Documentation
 
 | Guide | Description |
