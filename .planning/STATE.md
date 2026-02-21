@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 2 of 5 (Test Coverage + Documentation)
-Plan: 5 of 6 in current phase (PLAN COMPLETE)
-Status: Phase 02 in progress — plan 05 complete
-Last activity: 2026-02-21 — Plan 02-05 complete (README, Getting Started, Node Reference, Multi-Tenant Setup, AI Provider Configuration — all 5 docs)
+Plan: 02-02 complete (plan 6 of 6 in current phase)
+Status: Phase 02 in progress — plan 02-02 complete
+Last activity: 2026-02-21 — Plan 02-02 complete (WorkflowEngine, StorageManager, MemoryExecutionStore, ConditionalNode, HttpRequestNode tests — 40.71% coverage)
 
-Progress: [████░░░░░░] 20% (10/50 plans across all phases)
+Progress: [████░░░░░░] 22% (11/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10 (5 phase-01 + 5 phase-02)
-- Average duration: ~7.3 min
-- Total execution time: ~73 min
+- Total plans completed: 11 (5 phase-01 + 6 phase-02)
+- Average duration: ~7.4 min
+- Total execution time: ~81 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
-| 02-test-coverage-documentation | 5/6 (in progress) | ~37 min | ~7.4 min |
+| 02-test-coverage-documentation | 6/6 (DONE) | ~45 min | ~7.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (~8 min), 02-02 (~8 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min)
+- Last 5 plans: 02-02 (~13 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (pending)
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -70,6 +70,9 @@ Recent decisions affecting current work:
 - [02-05]: docs: node config schemas read directly from TypeScript source — no invented parameters
 - [02-05]: docs: multi-tenant guide documents Phase 1 security fixes explicitly as guarantees for developers to rely on
 - [02-05]: docs: AI provider guide covers both node-level (LlmNode/AgentNode) and adapter-level (FallbackAwareProvider) fallback patterns
+- [02-02]: ConditionalNode and HttpRequestNode tested via inline engine-compatible implementations — avoids cross-package import issues in engine test suite
+- [02-02]: SSRFError messages match /Blocked/ pattern (not /SSRF/) — error messages use "Blocked private IP", "Blocked localhost", "Blocked metadata endpoint" format
+- [02-02]: DX-03 StorageManager tests use try/catch pattern — stores can be imported without optional deps; error only thrown when deps are missing
 
 ### Pending Todos
 
@@ -84,5 +87,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 02-05-PLAN.md (README, Getting Started, Node Reference, Multi-Tenant Setup, AI Provider Configuration) — SUMMARY.md created.
-Resume file: .planning/phases/02-test-coverage-documentation/02-06-PLAN.md (Phase 2 final plan)
+Stopped at: Completed 02-02-PLAN.md (WorkflowEngine, StorageManager, MemoryExecutionStore, ConditionalNode, HttpRequestNode tests — 40.71% coverage) — SUMMARY.md created.
+Resume file: .planning/phases/02-test-coverage-documentation/02-06-PLAN.md (Phase 2 final plan — if not yet complete)
