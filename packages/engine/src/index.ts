@@ -62,6 +62,18 @@ export { InMemorySecretsAdapter } from './engine/adapters/secrets/memory';
 
 // Utilities
 export { logger, Logger } from './utils/logger';
+export {
+  validateURL,
+  isLocalhost,
+  isPrivateIP,
+  isMetadataEndpoint,
+  SSRFError,
+  sanitizeInput,
+  validateJSON,
+  maskSensitive,
+  RateLimiter,
+  ValidationError,
+} from './utils/security';
 
 // Provider utilities — used by nodes-core
 export { mapToOpenRouterModel } from './engine/providers/openrouter-models';

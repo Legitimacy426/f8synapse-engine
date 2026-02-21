@@ -1,6 +1,7 @@
 import { BaseNode, NodeContext, NodeResult } from '@f8synapse/engine';
 import { TenantContext } from '@f8synapse/engine';
 import { logger } from '@f8synapse/engine';
+import { validateURL, SSRFError } from '@f8synapse/engine';
 
 export interface HttpRequestConfig {
   url: string;
@@ -10,6 +11,8 @@ export interface HttpRequestConfig {
   body?: any;
   timeout?: number;
   isAlert?: boolean; // Flag to indicate this request is an alert/notification
+  /** Optional domain allowlist for SSRF protection. If provided, only these domains are allowed. */
+  allowedDomains?: string[];
 }
 
 export class HttpRequestNode implements BaseNode {
@@ -28,6 +31,7 @@ export class HttpRequestNode implements BaseNode {
       body,
       timeout = 10000,
       isAlert = false,
+      allowedDomains,
     } = config as HttpRequestConfig;
 
     // Alert Capping Logic
@@ -51,6 +55,32 @@ export class HttpRequestNode implements BaseNode {
     }
 
     try {
+      // SSRF Protection — validate URL before making any network request
+      try {
+        validateURL(url, { allowedDomains });
+      } catch (ssrfError) {
+        if (ssrfError instanceof SSRFError) {
+          // Log at warn level — use only the hostname, not the full URL to avoid
+          // leaking query params that may contain secrets
+          let hostname = '';
+          try {
+            hostname = new URL(url).hostname;
+          } catch {
+            // If URL is unparseable, log what we can
+            hostname = url.substring(0, 50);
+          }
+          logger.warn('SSRF protection blocked request', {
+            hostname,
+            code: ssrfError.code,
+            tenantId: tenantContext?.tenantId,
+          });
+          return {
+            success: false,
+            error: ssrfError.message,
+          };
+        }
+        throw ssrfError;
+      }
 
       if (!tenantContext?.http) {
         throw new Error('HTTP adapter not available in tenant context.');
@@ -61,6 +91,26 @@ export class HttpRequestNode implements BaseNode {
       if (params && method === 'GET') {
         const searchParams = new URLSearchParams(params);
         requestUrl += (url.includes('?') ? '&' : '?') + searchParams.toString();
+      }
+
+      // Re-validate the final request URL after appending query params —
+      // params should not change the host, but validate defensively
+      if (requestUrl !== url) {
+        try {
+          validateURL(requestUrl, { allowedDomains });
+        } catch (ssrfError) {
+          if (ssrfError instanceof SSRFError) {
+            logger.warn('SSRF protection blocked request after param append', {
+              code: ssrfError.code,
+              tenantId: tenantContext?.tenantId,
+            });
+            return {
+              success: false,
+              error: ssrfError.message,
+            };
+          }
+          throw ssrfError;
+        }
       }
 
       // Setup request options
@@ -77,7 +127,11 @@ export class HttpRequestNode implements BaseNode {
         requestOptions.body = typeof body === 'string' ? body : JSON.stringify(body);
       }
 
-      logger.info(`Making ${method} request to ${requestUrl}`);
+      logger.info(`Making ${method} request`, {
+        hostname: new URL(requestUrl).hostname,
+        method,
+        tenantId: tenantContext?.tenantId,
+      });
 
       // Make the request with timeout
       const controller = new AbortController();
@@ -154,6 +208,17 @@ export class HttpRequestNode implements BaseNode {
 
     if (config.url && !this.isValidUrl(config.url)) {
       errors.push('URL must be a valid HTTP/HTTPS URL');
+    }
+
+    // Validate URL for SSRF safety at validation time too
+    if (config.url && this.isValidUrl(config.url)) {
+      try {
+        validateURL(config.url, { allowedDomains: config.allowedDomains });
+      } catch (ssrfError) {
+        if (ssrfError instanceof SSRFError) {
+          errors.push(ssrfError.message);
+        }
+      }
     }
 
     if (config.method && !['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].includes(config.method)) {
