@@ -3,15 +3,12 @@ import {
   AiCompletionParams,
   AiCompletionResult,
   TenantContext,
-  ISecretsAdapter
 } from '../types';
 import { logger } from '../../utils/logger';
 import {
   mapToOpenRouterModel,
-  detectProviderFromModel,
   getApiKeyName,
   AIProvider,
-  getCheapestModel
 } from './openrouter-models';
 
 /**

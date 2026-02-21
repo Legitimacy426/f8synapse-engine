@@ -1,4 +1,4 @@
-import { IAiProviderAdapter, AiCompletionParams, AiCompletionResult, TenantContext } from '../types';
+import { AiCompletionParams, AiCompletionResult, TenantContext } from '../types';
 import { logger } from '../../utils/logger';
 import { OpenAIAdapter } from './openai';
 

@@ -21,7 +21,8 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "pubcheck": "publint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src/**/*.ts"
   },
   "dependencies": {
     "@f8synapse/engine": "workspace:*"

@@ -718,6 +718,6 @@ export class HealthMonitor {
   }
 
   private generateAlertId(): string {
-    return `alert_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    return `alert_${Date.now()}_${crypto.randomUUID().replace(/-/g, '').substring(0, 8)}`;
   }
 }

@@ -349,7 +349,7 @@ export class SQLiteExecutionStore implements IExecutionStore {
     }
   }
 
-  async getCheckpoints(executionId?: UUID, checkpointId?: UUID): Promise<StorageOperationResult<ExecutionCheckpoint[]>> {
+  async getCheckpoints(_executionId?: UUID, _checkpointId?: UUID): Promise<StorageOperationResult<ExecutionCheckpoint[]>> {
     return { success: true, data: [] }; // Simplified
   }
 
@@ -370,7 +370,7 @@ export class SQLiteExecutionStore implements IExecutionStore {
     }
   }
 
-  async getAuditTrail(executionId: UUID): Promise<StorageOperationResult<AuditEntry[]>> {
+  async getAuditTrail(_executionId: UUID): Promise<StorageOperationResult<AuditEntry[]>> {
     return { success: true, data: [] }; // Simplified
   }
 

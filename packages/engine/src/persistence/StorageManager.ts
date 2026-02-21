@@ -2,7 +2,6 @@ import {
   IExecutionStore,
   StorageConfig,
   StorageOperationResult,
-  PersistentWorkflowExecution
 } from '../types/persistence';
 import { WorkflowDefinition } from '../types/node';
 import { MemoryExecutionStore } from './MemoryExecutionStore';

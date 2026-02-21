@@ -243,6 +243,7 @@ export class ErrorHandler {
     // Apply jitter if specified
     if (jitter > 0) {
       const jitterRange = cappedDelay * jitter;
+      // eslint-disable-next-line no-restricted-syntax -- Math.random is acceptable for jitter (not ID generation)
       const randomJitter = (Math.random() - 0.5) * 2 * jitterRange;
       return Math.max(0, cappedDelay + randomJitter);
     }
@@ -311,7 +312,7 @@ export class ErrorHandler {
 
     try {
       return JSON.parse(JSON.stringify(context));
-    } catch (e) {
+    } catch {
       // If JSON.stringify fails (circular ref), try a shallow copy with limited depth or just return a safe subset
       const safeContext: Record<string, any> = {};
       for (const [key, value] of Object.entries(context)) {

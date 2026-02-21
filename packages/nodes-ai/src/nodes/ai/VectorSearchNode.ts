@@ -15,7 +15,7 @@ const VectorSearchConfigSchema = z.object({
     embeddingModel: z.string().optional(),
 });
 
-type VectorSearchConfig = z.infer<typeof VectorSearchConfigSchema>;
+type _VectorSearchConfig = z.infer<typeof VectorSearchConfigSchema>;
 
 /**
  * VectorSearchNode - Search embeddings from Pinecone vector database

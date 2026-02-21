@@ -96,7 +96,7 @@ export class RedisExecutionStore implements IExecutionStore {
   }
 
   async save(execution: PersistentWorkflowExecution): Promise<StorageOperationResult<void>> {
-    const startTime = Date.now();
+    const _startTime = Date.now();
 
     try {
       const key = this.getExecutionKey(execution.id);
@@ -250,7 +250,7 @@ export class RedisExecutionStore implements IExecutionStore {
     }
   }
 
-  async getCheckpoints(executionId?: UUID, checkpointId?: UUID): Promise<StorageOperationResult<ExecutionCheckpoint[]>> {
+  async getCheckpoints(_executionId?: UUID, _checkpointId?: UUID): Promise<StorageOperationResult<ExecutionCheckpoint[]>> {
     // Simplified implementation - would need proper indexing in production
     return { success: true, data: [] };
   }
@@ -268,7 +268,7 @@ export class RedisExecutionStore implements IExecutionStore {
     }
   }
 
-  async getAuditTrail(executionId: UUID): Promise<StorageOperationResult<AuditEntry[]>> {
+  async getAuditTrail(_executionId: UUID): Promise<StorageOperationResult<AuditEntry[]>> {
     // Simplified implementation - would need proper indexing in production
     return { success: true, data: [] };
   }

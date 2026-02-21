@@ -488,7 +488,7 @@ export function createErrorContext(
   return {
     tenantId,
     ...options,
-    correlationId: options.correlationId || `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    correlationId: options.correlationId || `${Date.now()}-${crypto.randomUUID().replace(/-/g, '').substring(0, 9)}`
   };
 }
 

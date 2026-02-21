@@ -11,7 +11,7 @@ export interface QueuePublishConfig {
 export class QueuePublishNode implements BaseNode {
     type = 'queue_publish';
 
-    async execute(config: Record<string, any>, context: NodeContext): Promise<NodeResult> {
+    async execute(config: Record<string, any>, _context: NodeContext): Promise<NodeResult> {
         const typedConfig = config as QueuePublishConfig;
         const connectionString = typedConfig.connectionString || process.env.REDIS_URL || 'redis://localhost:6379';
 

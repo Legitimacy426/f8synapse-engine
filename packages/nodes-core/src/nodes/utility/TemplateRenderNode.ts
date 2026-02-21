@@ -174,7 +174,7 @@ export class TemplateRenderNode implements BaseNode {
       }
       
       return cleanValue;
-    } catch (error) {
+    } catch {
       return fallback;
     }
   }
@@ -189,7 +189,7 @@ export class TemplateRenderNode implements BaseNode {
       }
 
       return this.applyFilter(value, filter);
-    } catch (error) {
+    } catch {
       return fallback;
     }
   }
@@ -217,7 +217,7 @@ export class TemplateRenderNode implements BaseNode {
       // Simple truthiness check
       const value = this.getNestedValue(variables, condition);
       return Boolean(value);
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -260,7 +260,7 @@ export class TemplateRenderNode implements BaseNode {
       }
 
       return this.formatValue(value);
-    } catch (error) {
+    } catch {
       return this.formatValue(value);
     }
   }

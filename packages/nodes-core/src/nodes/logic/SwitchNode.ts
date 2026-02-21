@@ -9,7 +9,7 @@ export interface SwitchNodeConfig {
 export class SwitchNode implements BaseNode {
     type = 'switch';
 
-    async execute(config: Record<string, any>, context: NodeContext): Promise<NodeResult> {
+    async execute(config: Record<string, any>, _context: NodeContext): Promise<NodeResult> {
         const typedConfig = config as SwitchNodeConfig;
         const { value, cases, default: defaultCase } = typedConfig;
 

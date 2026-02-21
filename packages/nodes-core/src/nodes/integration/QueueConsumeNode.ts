@@ -11,7 +11,7 @@ export interface QueueConsumeConfig {
 export class QueueConsumeNode implements BaseNode {
     type = 'queue_consume';
 
-    async execute(config: Record<string, any>, context: NodeContext): Promise<NodeResult> {
+    async execute(config: Record<string, any>, _context: NodeContext): Promise<NodeResult> {
         const typedConfig = config as QueueConsumeConfig;
         const connectionString = typedConfig.connectionString || process.env.REDIS_URL || 'redis://localhost:6379';
         const timeout = typedConfig.timeout || 5; // default 5s wait
@@ -35,11 +35,11 @@ export class QueueConsumeNode implements BaseNode {
             const result = await redis.blpop(typedConfig.queue, timeout);
 
             if (result) {
-                const [queueName, message] = result;
+                const [_queueName, message] = result;
                 let parsedMessage = message;
                 try {
                     parsedMessage = JSON.parse(message);
-                } catch (e) {
+                } catch {
                     // keep as string
                 }
 

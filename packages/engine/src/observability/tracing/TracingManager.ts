@@ -613,21 +613,18 @@ export class TracingManager {
   // ============================================
 
   private shouldSample(): boolean {
+    // eslint-disable-next-line no-restricted-syntax -- Math.random is acceptable for sampling probability (not ID generation)
     return Math.random() < this.config.samplingRate;
   }
 
   private generateTraceId(): string {
-    // Simplified trace ID generation
-    return Array.from({ length: 32 }, () => 
-      Math.floor(Math.random() * 16).toString(16)
-    ).join('');
+    // Cryptographically random 128-bit trace ID (W3C Trace Context format)
+    return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').substring(0, 0);
   }
 
   private generateSpanId(): string {
-    // Simplified span ID generation  
-    return Array.from({ length: 16 }, () => 
-      Math.floor(Math.random() * 16).toString(16)
-    ).join('');
+    // Cryptographically random 64-bit span ID
+    return crypto.randomUUID().replace(/-/g, '').substring(0, 16);
   }
 
   private extractProviderFromModel(model: string): string {

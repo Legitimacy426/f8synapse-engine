@@ -3,7 +3,7 @@ import * as z from 'zod';
 
 // Modern LangChain imports
 import { Tool, DynamicTool } from '@langchain/core/tools';
-import { HumanMessage, SystemMessage, BaseMessage, ToolMessage, AIMessage } from '@langchain/core/messages';
+import { HumanMessage, SystemMessage, BaseMessage, ToolMessage } from '@langchain/core/messages';
 import { ChatOpenAI } from '@langchain/openai';
 import { ChatAnthropic } from '@langchain/anthropic';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
@@ -232,7 +232,7 @@ export class LangChainNode implements BaseNode {
         throw new Error('Tenant context with secrets adapter is required for model initialization');
       }
 
-      const tenantId = tenantContext.tenantId;
+      const _tenantId = tenantContext.tenantId;
 
       switch (provider) {
         case 'openai':

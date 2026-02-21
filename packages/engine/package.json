@@ -28,6 +28,7 @@
     "dev": "tsdown --watch",
     "pubcheck": "publint",
     "type-check": "tsc --noEmit",
+    "lint": "eslint src/**/*.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

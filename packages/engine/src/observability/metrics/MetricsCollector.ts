@@ -687,7 +687,7 @@ export class MetricsCollector {
     timeRange?: { start: number; end: number },
     category?: MetricCategory
   ): Metric[] {
-    let results: Metric[] = [];
+    let results: Metric[];
 
     if (metricName) {
       results = this.metrics.get(metricName) || [];

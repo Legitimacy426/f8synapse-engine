@@ -1,13 +1,13 @@
-import { WorkflowDefinition, WorkflowExecution, NodeDefinition } from '../types/node';
+import { WorkflowDefinition, WorkflowExecution } from '../types/node';
 import { WorkflowDefinitionV2 } from '../types/workflow-schema';
-import { throwIfV1, V1MigrationError } from '../utils/v1-migration';
+import { throwIfV1 } from '../utils/v1-migration';
 import { UUID } from '../types/common';
 import { generateUUID } from '../utils/uuid';
 import { logger } from '../utils/logger';
 import { createWorkflowLogger } from '../utils/workflowLogger';
 
 // Import new architectural components
-import { NodeRegistry, INodeImplementation } from './NodeRegistry';
+import { NodeRegistry } from './NodeRegistry';
 import { ExecutionOrchestrator, ExecutionHooks } from './ExecutionOrchestrator';
 import { WorkflowValidator } from './WorkflowValidator';
 import { TenantContext } from './types';

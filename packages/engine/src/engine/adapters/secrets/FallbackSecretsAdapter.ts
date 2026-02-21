@@ -124,7 +124,7 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
   async getSecret(key: string): Promise<string | null> {
     const tenantId = this.tenantId;
     const primaryAdapter = this.adapters[0];
-    let usedAdapter: string | null = null;
+    let _usedAdapter: string | null = null;
     let fallbackReason: 'not_found' | 'error' = 'not_found';
 
     for (let i = 0; i < this.adapters.length; i++) {
@@ -134,7 +134,7 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
         const secret = await adapter.getSecret(key);
 
         if (secret) {
-          usedAdapter = name;
+          _usedAdapter = name;
 
           // Log if we used a fallback
           if (i > 0) {
