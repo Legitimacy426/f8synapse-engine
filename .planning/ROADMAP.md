@@ -13,7 +13,7 @@ The engine has a strong existing foundation — 22 node types, multi-provider AI
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Security Hardening + Reliability** - Fix all pre-publish blockers: RCE, race condition, secret leakage, schema cleanup, observability wiring
-- [ ] **Phase 2: Test Coverage + Documentation** - Establish 30%+ test coverage floor and ship all documentation required for first public npm presence
+- [x] **Phase 2: Test Coverage + Documentation** - Establish 30%+ test coverage floor and ship all documentation required for first public npm presence (completed 2026-02-21)
 - [ ] **Phase 3: MCP Integration** - Ship `@f8synapse/nodes-mcp` with McpToolNode and MCP Server adapter — 1,000+ integrations, first-mover advantage
 - [ ] **Phase 4: A2A Agent Interoperability** - Implement A2A protocol server and client node — engine becomes a first-class multi-agent citizen
 - [ ] **Phase 5: DX, Ecosystem + Publish** - Fluent SDK, OpenTelemetry export, triggers, PostgreSQL adapter, concurrency limits, first npm publish
@@ -49,7 +49,7 @@ Plans:
   3. A developer looking for how to configure multi-tenant secrets can find the answer in the Multi-Tenant Setup guide without reading source code
   4. WorkflowValidator catches circular dependency references and returns a structured error identifying the cycle before execution begins
   5. When a developer attempts to use `adapter-redis` without installing it, the error message says exactly which package to install rather than throwing a generic import error
-**Plans:** 6 plans in 3 waves
+**Plans:** 6/6 plans complete
 
 Plans:
 - [ ] 02-01-PLAN.md — Vitest v4 upgrade, security regression tests (AgentNode isolation, tenant secrets, DAG stress, checkpoint/resume) [Wave 1]
@@ -122,7 +122,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Security Hardening + Reliability | 0/5 | Not started | - |
-| 2. Test Coverage + Documentation | 0/6 | Not started | - |
+| 2. Test Coverage + Documentation | 0/6 | Complete    | 2026-02-21 |
 | 3. MCP Integration | 0/3 | Not started | - |
 | 4. A2A Agent Interoperability | 0/3 | Not started | - |
 | 5. DX, Ecosystem + Publish | 0/7 | Not started | - |
