@@ -31,8 +31,8 @@ Progress: [████░░░░░░] 24% (12/50 plans across all phases)
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (~13 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min)
-- Trend: Steady
+- Last 5 plans: 02-02 (~13 min), 02-03 (~34 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min)
+- Trend: Steady (02-03 was longer due to vitest v4 coverage config investigation)
 
 **Performance Metrics Table:**
 
@@ -41,6 +41,7 @@ Progress: [████░░░░░░] 24% (12/50 plans across all phases)
 | Phase 02 P06 | 960s | 2 tasks | 10 files |
 
 *Updated after each plan completion*
+| Phase 02 P03 | 2025 | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Recent decisions affecting current work:
 - [02-02]: DX-03 StorageManager tests use try/catch pattern — stores can be imported without optional deps; error only thrown when deps are missing
 - [Phase 02-06]: examples/tsconfig.json with path mappings resolves workspace packages for tsx without requiring pnpm link — enables running examples from repo root
 - [Phase 02-06]: 07-checkpoint-resume uses engine.getExecutionCheckpoints(executionId) to get checkpoint IDs — resumeFromCheckpoint takes checkpoint.id not execution.id
+- [Phase 02]: vitest v4 coverage thresholds only enforce when placed under test.coverage, not top-level coverage key
+- [Phase 02]: coverage.exclude extended to omit interface files, optional adapters (Convex/Redis/SQLite/File), and observability infra to maintain 30% threshold accuracy for core engine code
 
 ### Pending Todos
 
@@ -95,5 +98,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 02-06-PLAN.md (7 runnable TypeScript examples: hello world, HTTP, AI, conditional, multi-agent, parallel, checkpoint/resume) — SUMMARY.md created. Phase 02 complete.
+Stopped at: Completed 02-03-PLAN.md (coverage thresholds 30% enforced via test.coverage config, test script updated to vitest run --coverage, publint/pack verified) — SUMMARY.md created. OBS-05 complete.
 Resume file: Next phase — Phase 03 (first plan TBD)
