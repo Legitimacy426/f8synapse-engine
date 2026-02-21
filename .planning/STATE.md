@@ -46,6 +46,9 @@ Recent decisions affecting current work:
 - [Init]: Convex is primary persistence backend — Memory is secondary; Redis/SQLite/File maintained but lower priority
 - [Init]: Full MCP ecosystem (tool node + server + A2A) — MCP is becoming the standard; gives instant access to thousands of integrations
 - [Init]: Real ParallelNode over removal — true concurrent execution is a core capability, maps to REL-03 in Phase 1
+- [01-01]: AgentNode never falls back to new Function() — isolated-vm is mandatory, hard error if not installed (SEC-01)
+- [01-01]: HTTP-Referer for OpenRouter omitted entirely when not configured — reads from tenantContext.metadata.properties, not process.env (SEC-05)
+- [01-01]: getSecret() takes single key argument — tenantId is scoped into the adapter at construction time
 - [01-02]: Selective variable merge after parallel branches — only copy nodeId_result per branch, exclude last_result to avoid last-writer-wins race condition
 - [01-02]: ParallelNode uses metadata.parallel=true signal for orchestrator detection — no BaseNode interface changes needed
 - [01-02]: WorkflowExecution status type already included completed_with_errors — bug was purely in WorkflowEngine's unconditional assignment
@@ -63,5 +66,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 01-02-PLAN.md (REL-01 DAG isolation, REL-02 checkpoint resume, REL-03 real ParallelNode)
+Stopped at: Completed 01-01-PLAN.md (SEC-01 isolated-vm sandbox, SEC-02 crypto.randomUUID, SEC-05 no hardcoded URLs) — SUMMARY.md created
 Resume file: .planning/phases/01-security-hardening-reliability/01-03-PLAN.md
