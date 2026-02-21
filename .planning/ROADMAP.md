@@ -30,14 +30,14 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Fifty concurrent parallel workflow nodes complete without any execution state corruption — `last_result` values from each branch remain isolated and merge correctly
   4. A V1 workflow JSON fed to the engine produces a clear migration error with a conversion path rather than silent wrong behavior
   5. ESLint runs on every `pnpm build` across all packages and fails the build if `new Function()`, `eval`, or `Math.random()` for IDs appear anywhere in source
-**Plans**: TBD
+**Plans:** 5 plans in 2 waves
 
 Plans:
-- [ ] 01-01: Fix AgentNode RCE (isolated-vm), UUID generation (crypto.randomUUID), and remove hardcoded NEXT_PUBLIC_APP_URL
-- [ ] 01-02: Fix DAG race condition (immutable snapshot pattern), implement real ParallelNode, fix resumeFromCheckpoint status
-- [ ] 01-03: Fix EnvSecretsAdapter tenant isolation and wire HttpRequestNode SSRF protection
-- [ ] 01-04: Drop V1 schema, add migration utility, fix `any` types in public API, fix ioredis/sqlite3 peer deps, extract persistence adapters
-- [ ] 01-05: Wire ObservabilityManager into ExecutionOrchestrator, configure ESLint v10 with security rules
+- [ ] 01-01-PLAN.md — Sandbox AgentNode RCE (isolated-vm), replace Math.random UUID with crypto.randomUUID, remove hardcoded NEXT_PUBLIC_APP_URL [Wave 1]
+- [ ] 01-02-PLAN.md — Immutable snapshot pattern for DAG parallel execution, real ParallelNode, fix resumeFromCheckpoint status [Wave 1]
+- [ ] 01-03-PLAN.md — EnvSecretsAdapter tenant isolation, comprehensive SSRF protection for HttpRequestNode [Wave 1]
+- [ ] 01-04-PLAN.md — Drop V1 schema with migration utility, fix public API any types, fix ioredis/sqlite3 peer deps, lazy-load persistence adapters [Wave 2]
+- [ ] 01-05-PLAN.md — Wire ObservabilityManager into ExecutionOrchestrator hooks, configure ESLint v10 with security rules [Wave 2]
 
 ### Phase 2: Test Coverage + Documentation
 **Goal**: The engine is verifiably correct (30%+ coverage, Phase 1 security fixes have regression tests) and discoverable by developers who have never heard of it (complete documentation set)
