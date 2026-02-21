@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 1 of 5 (Security Hardening + Reliability)
-Plan: 4 of 5 in current phase
-Status: In progress
-Last activity: 2026-02-21 — Plan 01-04 complete (SCH-01 V1 removal, SCH-02 migration errors, SCH-03 any types, SCH-04/05 peer deps)
+Plan: 5 of 5 in current phase (PHASE COMPLETE)
+Status: Phase 01 complete — all 5 plans done
+Last activity: 2026-02-21 — Plan 01-05 complete (OBS-01 ObservabilityManager hooks, OBS-03 ESLint v10 security rules)
 
-Progress: [██░░░░░░░░] 8% (4/50 plans across all phases)
+Progress: [██░░░░░░░░] 10% (5/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: ~6.2 min
-- Total execution time: ~26 min
+- Total plans completed: 5
+- Average duration: ~7.2 min
+- Total execution time: ~36 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-security-hardening-reliability | 4/5 | ~26 min | ~6.5 min |
+| 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min), 01-03 (~7 min), 01-04 (~3 min)
+- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min), 01-03 (~7 min), 01-04 (~3 min), 01-05 (~10 min)
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -57,6 +57,9 @@ Recent decisions affecting current work:
 - [01-03]: RFC 6598 CGN range (100.64/10) included in SSRF protection alongside RFC 1918
 - [Phase 01-04]: WorkflowDefinitionV1 type removed entirely — clean break, no backward compatibility shim (pre-1.0 decision)
 - [Phase 01-04]: StorageManager.createStore() made async for dynamic import() lazy-loading of Redis/SQLite optional stores
+- [Phase 01-05]: ObservabilityManager wired via factory hooks (recordNodeStart/recordNodeComplete) without modifying ExecutionOrchestrator internals
+- [Phase 01-05]: ESLint v10 flat config at workspace root — lint script in each package, build depends on lint via turbo.json
+- [Phase 01-05]: Math.random() for jitter (backoff) and sampling probability is exempted from no-restricted-syntax — only ID generation is blocked
 
 ### Pending Todos
 
@@ -71,5 +74,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 01-04-PLAN.md (SCH-01 V1 removal, SCH-02 migration errors, SCH-03 any types, SCH-04/05 peer deps) — SUMMARY.md created
-Resume file: .planning/phases/01-security-hardening-reliability/01-05-PLAN.md
+Stopped at: Completed 01-05-PLAN.md (OBS-01 ObservabilityManager hooks, OBS-03 ESLint v10 security rules) — SUMMARY.md created. Phase 01 complete.
+Resume file: .planning/phases/02-*/02-01-PLAN.md (Phase 2 starts next)
