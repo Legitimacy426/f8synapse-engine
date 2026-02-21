@@ -20,9 +20,10 @@ export interface SecretFallbackEvent {
 export type FallbackNotificationCallback = (event: SecretFallbackEvent) => void;
 
 /**
- * FallbackSecretsAdapter - Chains multiple secret adapters with fallback support
+ * FallbackSecretsAdapter - Chains multiple secret adapters with fallback support.
  *
- * This adapter tries each configured adapter in order until a secret is found.
+ * Each adapter in the chain must be pre-scoped to the same tenant (via TenantContext).
+ * This adapter tries each in order until a secret is found.
  * It tracks and logs all fallback events for observability.
  *
  * Primary use case: Convex (publisher secrets) -> Environment (developer fallback)
@@ -30,17 +31,17 @@ export type FallbackNotificationCallback = (event: SecretFallbackEvent) => void;
  * @example
  * ```typescript
  * const adapter = new FallbackSecretsAdapter(tenantContext, [
- *   { name: 'convex', adapter: convexAdapter },
- *   { name: 'environment', adapter: envAdapter }
+ *   { name: 'convex', adapter: new ConvexSecretsAdapter(tenantContext, client, key, api) },
+ *   { name: 'environment', adapter: new EnvSecretsAdapter(tenantContext) }
  * ]);
  *
- * // Will try convex first, then environment
- * const apiKey = await adapter.getSecret(tenantId, 'OPENAI_API_KEY');
+ * // Will try convex first, then environment — tenant-scoped throughout
+ * const apiKey = await adapter.getSecret('OPENAI_API_KEY');
  * ```
  */
 export class FallbackSecretsAdapter implements ISecretsAdapter {
   private adapters: Array<{ name: string; adapter: ISecretsAdapter }>;
-  private tenantContext: TenantContext;
+  private tenantId: string;
   private fallbackEvents: SecretFallbackEvent[] = [];
   private notificationCallbacks: FallbackNotificationCallback[] = [];
 
@@ -48,7 +49,7 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
     tenantContext: TenantContext,
     adapters: Array<{ name: string; adapter: ISecretsAdapter }>
   ) {
-    this.tenantContext = tenantContext;
+    this.tenantId = tenantContext.tenantId;
     this.adapters = adapters;
 
     if (adapters.length === 0) {
@@ -56,7 +57,7 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
     }
 
     logger.info('FallbackSecretsAdapter initialized', {
-      tenantId: tenantContext.tenantId,
+      tenantId: this.tenantId,
       adapterChain: adapters.map(a => a.name).join(' -> ')
     });
   }
@@ -117,9 +118,11 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
   }
 
   /**
-   * Retrieves a secret, trying each adapter in order until found
+   * Retrieves a secret, trying each adapter in order until found.
+   * All adapters are pre-scoped to this adapter's tenant.
    */
-  async getSecret(tenantId: string, key: string): Promise<string | null> {
+  async getSecret(key: string): Promise<string | null> {
+    const tenantId = this.tenantId;
     const primaryAdapter = this.adapters[0];
     let usedAdapter: string | null = null;
     let fallbackReason: 'not_found' | 'error' = 'not_found';
@@ -128,8 +131,7 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
       const { name, adapter } = this.adapters[i];
 
       try {
-        // Handle different adapter signatures (Convex takes tenantId, Env uses context)
-        const secret = await adapter.getSecret(tenantId, key);
+        const secret = await adapter.getSecret(key);
 
         if (secret) {
           usedAdapter = name;
@@ -217,18 +219,18 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
   }
 
   /**
-   * Sets a secret (delegates to first adapter that supports it)
+   * Sets a secret (delegates to first adapter that supports it).
    */
-  async setSecret?(tenantId: string, key: string, value: string): Promise<void> {
+  async setSecret(key: string, value: string): Promise<void> {
     for (const { name, adapter } of this.adapters) {
       if (adapter.setSecret) {
         try {
-          await adapter.setSecret(tenantId, key, value);
-          logger.debug('Secret set via adapter', { tenantId, secretKey: key, adapter: name });
+          await adapter.setSecret(key, value);
+          logger.debug('Secret set via adapter', { tenantId: this.tenantId, secretKey: key, adapter: name });
           return;
         } catch (error) {
           logger.error(`Error setting secret via ${name}`, {
-            tenantId,
+            tenantId: this.tenantId,
             secretKey: key,
             error: error instanceof Error ? error.message : String(error)
           });
@@ -239,19 +241,19 @@ export class FallbackSecretsAdapter implements ISecretsAdapter {
   }
 
   /**
-   * Lists secrets (aggregates from all adapters)
+   * Lists secrets (aggregates from all adapters, deduplicating).
    */
-  async listSecrets?(tenantId: string): Promise<string[]> {
+  async listSecrets(): Promise<string[]> {
     const allKeys = new Set<string>();
 
     for (const { name, adapter } of this.adapters) {
       if (adapter.listSecrets) {
         try {
-          const keys = await adapter.listSecrets(tenantId);
+          const keys = await adapter.listSecrets();
           keys.forEach(k => allKeys.add(k));
         } catch (error) {
           logger.error(`Error listing secrets from ${name}`, {
-            tenantId,
+            tenantId: this.tenantId,
             error: error instanceof Error ? error.message : String(error)
           });
         }

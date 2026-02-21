@@ -236,7 +236,7 @@ export class LangChainNode implements BaseNode {
 
       switch (provider) {
         case 'openai':
-          const openaiApiKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'OPENAI_API_KEY');
+          const openaiApiKey = await tenantContext.secretsAdapter.getSecret('OPENAI_API_KEY');
           if (!openaiApiKey) {
             throw new Error('OPENAI_API_KEY not found in tenant secrets');
           }
@@ -249,7 +249,7 @@ export class LangChainNode implements BaseNode {
           });
 
         case 'anthropic':
-          const anthropicApiKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'ANTHROPIC_API_KEY');
+          const anthropicApiKey = await tenantContext.secretsAdapter.getSecret('ANTHROPIC_API_KEY');
           if (!anthropicApiKey) {
             throw new Error('ANTHROPIC_API_KEY not found in tenant secrets');
           }
@@ -261,7 +261,7 @@ export class LangChainNode implements BaseNode {
           });
 
         case 'gemini':
-          const geminiApiKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'GEMINI_API_KEY');
+          const geminiApiKey = await tenantContext.secretsAdapter.getSecret('GEMINI_API_KEY');
           if (!geminiApiKey) {
             throw new Error('GEMINI_API_KEY not found in tenant secrets');
           }

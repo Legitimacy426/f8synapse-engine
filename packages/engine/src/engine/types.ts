@@ -31,32 +31,36 @@ export interface ExecutionContext {
 // ============================================================================
 
 /**
- * Secrets adapter interface for tenant-isolated secret management
+ * Secrets adapter interface for tenant-isolated secret management.
+ *
+ * Adapters receive tenant context at construction time (via TenantContext)
+ * rather than per-call. This keeps secrets strictly scoped to the tenant
+ * the adapter was constructed for — no cross-tenant lookups are possible.
+ *
  * Abstracts away secret storage (environment variables, vaults, etc.)
  */
 export interface ISecretsAdapter {
   /**
-   * Retrieves a secret value for a specific tenant
-   * @param tenantId - Tenant identifier
-   * @param key - Secret key to retrieve
+   * Retrieves a secret value for the tenant this adapter was constructed for.
+   * @param key - Secret key to retrieve (e.g., "API_KEY")
    * @returns Promise resolving to secret value or null if not found
    */
-  getSecret(tenantId: string, key: string): Promise<string | null>;
+  getSecret(key: string): Promise<string | null>;
 
   /**
-   * Sets a secret value for a specific tenant (optional - for testing)
-   * @param tenantId - Tenant identifier
+   * Sets a secret value for the tenant this adapter was constructed for.
+   * Optional — primarily for testing and writeable backends.
    * @param key - Secret key
    * @param value - Secret value
    */
-  setSecret?(tenantId: string, key: string, value: string): Promise<void>;
+  setSecret?(key: string, value: string): Promise<void>;
 
   /**
-   * Lists all secret keys for a tenant (optional - for debugging)
-   * @param tenantId - Tenant identifier
-   * @returns Promise resolving to array of secret keys
+   * Lists all secret keys available for the tenant this adapter was constructed for.
+   * Optional — for debugging and introspection.
+   * @returns Promise resolving to array of unprefixed secret keys
    */
-  listSecrets?(tenantId: string): Promise<string[]>;
+  listSecrets?(): Promise<string[]>;
 }
 
 /**

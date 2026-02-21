@@ -41,7 +41,7 @@ export function createWorkflowEngine(
       secretsAdapter = new EnvSecretsAdapter(tenantContext);
     } else {
       const initialData = config.secrets?.initialData || {};
-      secretsAdapter = new InMemorySecretsAdapter({ [tenantId]: initialData });
+      secretsAdapter = new InMemorySecretsAdapter(tenantContext, initialData);
     }
     tenantContext.secretsAdapter = secretsAdapter;
   }

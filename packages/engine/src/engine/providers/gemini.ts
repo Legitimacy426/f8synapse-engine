@@ -59,7 +59,7 @@ export class GeminiAdapter implements IAiProviderAdapter {
     } = params;
     
     // Get API key from tenant's secrets
-    const apiKey = await this.ctx.secretsAdapter?.getSecret(this.ctx.tenantId, 'GEMINI_API_KEY');
+    const apiKey = await this.ctx.secretsAdapter?.getSecret('GEMINI_API_KEY');
     
     if (!apiKey) {
       throw new Error(

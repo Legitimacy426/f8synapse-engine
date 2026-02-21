@@ -165,18 +165,12 @@ export class VectorSearchNode implements BaseNode {
             throw new Error('Secrets adapter is required to retrieve API keys');
         }
 
-        const pineconeApiKey = await tenantContext.secretsAdapter.getSecret(
-            tenantId,
-            'PINECONE_API_KEY'
-        );
+        const pineconeApiKey = await tenantContext.secretsAdapter.getSecret('PINECONE_API_KEY');
         if (!pineconeApiKey) {
             throw new Error('PINECONE_API_KEY not found in tenant secrets');
         }
 
-        const openaiApiKey = await tenantContext.secretsAdapter.getSecret(
-            tenantId,
-            'OPENAI_API_KEY'
-        );
+        const openaiApiKey = await tenantContext.secretsAdapter.getSecret('OPENAI_API_KEY');
         if (!openaiApiKey) {
             throw new Error('OPENAI_API_KEY not found in tenant secrets');
         }
