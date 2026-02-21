@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 1 of 5 (Security Hardening + Reliability)
-Plan: 0 of 5 in current phase
-Status: Planned, ready to execute
-Last activity: 2026-02-21 — Roadmap created, all 50 v1 requirements mapped to 5 phases
+Plan: 2 of 5 in current phase
+Status: In progress
+Last activity: 2026-02-21 — Plan 01-02 complete (REL-01, REL-02, REL-03 done)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 4% (2/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 2
+- Average duration: ~8 min
+- Total execution time: ~16 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-security-hardening-reliability | 2/5 | ~16 min | ~8 min |
 
 **Recent Trend:**
-- Last 5 plans: -
-- Trend: -
+- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min)
+- Trend: Steady
 
 *Updated after each plan completion*
 
@@ -46,10 +46,13 @@ Recent decisions affecting current work:
 - [Init]: Convex is primary persistence backend — Memory is secondary; Redis/SQLite/File maintained but lower priority
 - [Init]: Full MCP ecosystem (tool node + server + A2A) — MCP is becoming the standard; gives instant access to thousands of integrations
 - [Init]: Real ParallelNode over removal — true concurrent execution is a core capability, maps to REL-03 in Phase 1
+- [01-02]: Selective variable merge after parallel branches — only copy nodeId_result per branch, exclude last_result to avoid last-writer-wins race condition
+- [01-02]: ParallelNode uses metadata.parallel=true signal for orchestrator detection — no BaseNode interface changes needed
+- [01-02]: WorkflowExecution status type already included completed_with_errors — bug was purely in WorkflowEngine's unconditional assignment
 
 ### Pending Todos
 
-None yet.
+None.
 
 ### Blockers/Concerns
 
@@ -60,5 +63,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Phase 1 planned (5 plans, 3 waves) — verified with 1 revision cycle
-Resume file: .planning/phases/01-security-hardening-reliability/
+Stopped at: Completed 01-02-PLAN.md (REL-01 DAG isolation, REL-02 checkpoint resume, REL-03 real ParallelNode)
+Resume file: .planning/phases/01-security-hardening-reliability/01-03-PLAN.md
