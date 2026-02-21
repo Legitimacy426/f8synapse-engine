@@ -5,32 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 1 — Security Hardening + Reliability
+**Current focus:** Phase 2 — Test Coverage + Documentation
 
 ## Current Position
 
-Phase: 1 of 5 (Security Hardening + Reliability)
-Plan: 5 of 5 in current phase (PHASE COMPLETE)
-Status: Phase 01 complete — all 5 plans done
-Last activity: 2026-02-21 — Plan 01-05 complete (OBS-01 ObservabilityManager hooks, OBS-03 ESLint v10 security rules)
+Phase: 2 of 5 (Test Coverage + Documentation)
+Plan: 4 of 6 in current phase
+Status: Phase 02 in progress — plan 04 complete
+Last activity: 2026-02-21 — Plan 02-04 complete (WorkflowValidator DFS cycle detection, variable flow, security constraints + DX-03 StorageManager errors)
 
-Progress: [██░░░░░░░░] 10% (5/50 plans across all phases)
+Progress: [███░░░░░░░] 18% (9/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: ~7.2 min
-- Total execution time: ~36 min
+- Total plans completed: 9 (5 phase-01 + 4 phase-02)
+- Average duration: ~7.6 min
+- Total execution time: ~68 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
+| 02-test-coverage-documentation | 4/6 (in progress) | ~32 min | ~8 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min), 01-03 (~7 min), 01-04 (~3 min), 01-05 (~10 min)
+- Last 5 plans: 01-05 (~10 min), 02-01 (~8 min), 02-02 (~8 min), 02-03 (~8 min), 02-04 (~8 min)
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -60,6 +61,8 @@ Recent decisions affecting current work:
 - [Phase 01-05]: ObservabilityManager wired via factory hooks (recordNodeStart/recordNodeComplete) without modifying ExecutionOrchestrator internals
 - [Phase 01-05]: ESLint v10 flat config at workspace root — lint script in each package, build depends on lint via turbo.json
 - [Phase 01-05]: Math.random() for jitter (backoff) and sampling probability is exempted from no-restricted-syntax — only ID generation is blocked
+- [Phase 02]: validateCircularDependencies builds adjacency list from both structural (next/onError) and data-flow (variable reference) edges — cycles trigger same detection regardless of edge type
+- [Phase 02]: DX-03: StorageManager optional dependency errors include exact pnpm install command and createWorkflowEngine() config snippet — no reference to non-existent adapter packages
 
 ### Pending Todos
 
@@ -74,5 +77,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 01-05-PLAN.md (OBS-01 ObservabilityManager hooks, OBS-03 ESLint v10 security rules) — SUMMARY.md created. Phase 01 complete.
-Resume file: .planning/phases/02-*/02-01-PLAN.md (Phase 2 starts next)
+Stopped at: Completed 02-04-PLAN.md (WorkflowValidator DFS cycle detection + DX-03 StorageManager error messages) — SUMMARY.md created.
+Resume file: .planning/phases/02-test-coverage-documentation/02-05-PLAN.md
