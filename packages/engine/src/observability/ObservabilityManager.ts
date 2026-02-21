@@ -391,6 +391,116 @@ export class ObservabilityManager {
     }
   }
 
+  // ============================================
+  // NODE HOOK INSTRUMENTATION (OBS-01)
+  // ============================================
+
+  /**
+   * Records the start of a node execution.
+   * Called by ExecutionOrchestrator's beforeNode hook.
+   * Safe to call even when not initialized — no-ops silently.
+   */
+  async recordNodeStart(executionId: string, nodeId: string, nodeType?: string): Promise<void> {
+    if (!this.isInitialized) {
+      return;
+    }
+
+    try {
+      const execution = this.activeExecutions.get(executionId);
+      if (execution) {
+        this.metricsCollector.recordNodeExecution(
+          {
+            nodeId,
+            nodeType: nodeType ?? 'unknown',
+            startTime: Date.now(),
+            endTime: Date.now(),
+            duration: 0,
+            status: 'success', // placeholder — will be updated by recordNodeComplete
+          },
+          execution.workflowName
+        );
+      }
+
+      logger.debug('ObservabilityManager.recordNodeStart', { executionId, nodeId, nodeType });
+    } catch (err) {
+      logger.warn('Failed to record node start', {
+        executionId,
+        nodeId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  /**
+   * Records the completion of a node execution.
+   * Called by ExecutionOrchestrator's afterNode hook.
+   * Safe to call even when not initialized — no-ops silently.
+   */
+  async recordNodeComplete(executionId: string, nodeId: string, result?: any): Promise<void> {
+    if (!this.isInitialized) {
+      return;
+    }
+
+    try {
+      const execution = this.activeExecutions.get(executionId);
+      const success = result?.success ?? true;
+      const error = result?.error as string | undefined;
+
+      const nodeMetric: NodeExecutionMetric = {
+        nodeId,
+        nodeType: 'unknown', // type not available at this call site
+        startTime: Date.now(),
+        endTime: Date.now(),
+        duration: 0,
+        status: success ? 'success' : 'failure',
+        error,
+      };
+
+      this.metricsCollector.recordNodeExecution(nodeMetric, execution?.workflowName);
+
+      logger.debug('ObservabilityManager.recordNodeComplete', { executionId, nodeId, success });
+    } catch (err) {
+      logger.warn('Failed to record node complete', {
+        executionId,
+        nodeId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  /**
+   * Records a structured security event (sandbox violation, SSRF block, tenant isolation failure).
+   * Called directly by node implementations when a security boundary is breached.
+   * Safe to call even when not initialized — logs the event regardless.
+   */
+  recordSecurityEvent(event: {
+    type: 'sandbox_violation' | 'ssrf_blocked' | 'tenant_isolation_violation';
+    details: Record<string, unknown>;
+  }): void {
+    logger.warn('Security event detected', {
+      securityEventType: event.type,
+      ...event.details,
+    });
+
+    if (!this.isInitialized) {
+      return;
+    }
+
+    try {
+      this.metricsCollector.recordError({
+        nodeId: (event.details.nodeId as string) ?? 'unknown',
+        nodeType: (event.details.nodeType as string) ?? 'unknown',
+        category: event.type,
+        message: `Security event: ${event.type}`,
+        isRetryable: false,
+      });
+    } catch (err) {
+      logger.warn('Failed to record security event in metrics', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   /**
    * Instrument persistence operations
    */

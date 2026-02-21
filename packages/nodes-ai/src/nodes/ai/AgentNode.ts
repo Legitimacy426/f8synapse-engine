@@ -148,7 +148,7 @@ export class AgentNode implements BaseNode {
             }
 
             // 3. Prepare Tools
-            const tools = this.prepareTools(safeConfig.tools, context, safeConfig);
+            const tools = this.prepareTools(safeConfig.tools, context, safeConfig, tenantContext);
 
             // 4. Execute Agent Loop with runtime fallback support
             let result;
@@ -311,7 +311,7 @@ export class AgentNode implements BaseNode {
         }
     }
 
-    private prepareTools(toolConfigs: any[], context: NodeContext, agentConfig: AgentConfig): Tool[] {
+    private prepareTools(toolConfigs: any[], context: NodeContext, agentConfig: AgentConfig, tenantContext?: TenantContext): Tool[] {
         const memoryMB = agentConfig.sandboxMemoryMB ?? 128;
         const timeoutMs = agentConfig.sandboxTimeoutMs ?? 5000;
 
@@ -336,6 +336,18 @@ export class AgentNode implements BaseNode {
                         } catch (error) {
                             if (error instanceof SandboxViolationError) {
                                 logger.error(`Sandbox violation in tool "${toolConfig.name}":`, error);
+                                // Emit structured security event through ObservabilityManager if available
+                                tenantContext?.observability?.recordSecurityEvent({
+                                    type: 'sandbox_violation',
+                                    details: {
+                                        toolName: toolConfig.name,
+                                        attempted: error.attempted,
+                                        blocked: error.blocked,
+                                        executionId: context.executionId,
+                                        workflowId: context.workflowId,
+                                        nodeType: 'agent',
+                                    },
+                                });
                                 throw error;
                             }
                             logger.error(`Tool ${toolConfig.name} execution failed:`, error as Error);

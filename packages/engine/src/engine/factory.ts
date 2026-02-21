@@ -1,6 +1,6 @@
 import { WorkflowEngine } from './WorkflowEngine';
 import { NodeRegistry } from './NodeRegistry';
-import { ExecutionOrchestrator } from './ExecutionOrchestrator';
+import { ExecutionOrchestrator, ExecutionHooks } from './ExecutionOrchestrator';
 import { WorkflowValidator } from './WorkflowValidator';
 import { StorageManager } from '../persistence/StorageManager';
 import { TenantContext, EngineFactoryConfig } from './types';
@@ -84,7 +84,26 @@ export function createWorkflowEngine(
   }
 
   // 6. Create Tenant-Scoped ExecutionOrchestrator
-  const orchestrator = new ExecutionOrchestrator(nodeRegistry, undefined, tenantContext, undefined);
+  // Wire ObservabilityManager into execution hooks when provided
+  const observabilityManager = config.observabilityManager;
+  let orchestratorHooks: ExecutionHooks | undefined;
+  if (observabilityManager) {
+    orchestratorHooks = {
+      beforeNode: async (_workflow, execution, nodeId) => {
+        const nodeDef = _workflow.nodes[nodeId];
+        await observabilityManager.recordNodeStart(execution.id, nodeId, nodeDef?.type);
+      },
+      afterNode: async (_workflow, execution, nodeId) => {
+        await observabilityManager.recordNodeComplete(execution.id, nodeId, execution.results[nodeId]);
+      },
+    };
+    // Also expose observability on tenantContext so nodes can emit security events
+    if (!tenantContext.observability) {
+      tenantContext.observability = observabilityManager;
+    }
+  }
+
+  const orchestrator = new ExecutionOrchestrator(nodeRegistry, undefined, tenantContext, orchestratorHooks);
 
   // 7. Create WorkflowValidator
   const validator = new WorkflowValidator(nodeRegistry, tenantId);

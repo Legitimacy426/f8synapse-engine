@@ -229,6 +229,9 @@ export interface TenantContext {
 
   /** Reference to the WorkflowEngine instance (for subworkflows) */
   engine?: import('./WorkflowEngine').WorkflowEngine;
+
+  /** Optional observability manager for security event emission */
+  observability?: import('../observability/ObservabilityManager').ObservabilityManager;
 }
 
 /**
@@ -260,4 +263,7 @@ export interface EngineFactoryConfig {
   };
   /** Optional event bus for engine-to-app event routing */
   eventBus?: import('./interfaces/IEventBus').IEventBus;
+
+  /** Optional observability manager to wire into execution hooks */
+  observabilityManager?: import('../observability/ObservabilityManager').ObservabilityManager;
 }
