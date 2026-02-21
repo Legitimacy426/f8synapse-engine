@@ -1,5 +1,6 @@
 import { WorkflowDefinition, WorkflowExecution, NodeDefinition } from '../types/node';
-import { WorkflowDefinitionV1, WorkflowDefinitionV2 } from '../types/workflow-schema';
+import { WorkflowDefinitionV2 } from '../types/workflow-schema';
+import { throwIfV1, V1MigrationError } from '../utils/v1-migration';
 import { UUID } from '../types/common';
 import { generateUUID } from '../utils/uuid';
 import { logger } from '../utils/logger';
@@ -12,7 +13,7 @@ import { WorkflowValidator } from './WorkflowValidator';
 import { TenantContext } from './types';
 
 // Import persistence layer
-import { PersistentWorkflowExecution, ExecutionCheckpoint } from '../types/persistence';
+import { PersistentWorkflowExecution, ExecutionCheckpoint, AuditEntry, StorageStats } from '../types/persistence';
 import { StorageManager } from '../persistence/StorageManager';
 
 /**
@@ -70,8 +71,8 @@ export class WorkflowEngine {
    * @returns Promise resolving to the completed workflow execution.
    */
   async executeWorkflow(
-    workflowInput: WorkflowDefinition | WorkflowDefinitionV1 | WorkflowDefinitionV2,
-    inputs: Record<string, any> = {},
+    workflowInput: WorkflowDefinition | WorkflowDefinitionV2,
+    inputs: Record<string, unknown> = {},
     options?: {
       enableCheckpoints?: boolean;
       resumeFromCheckpoint?: UUID;
@@ -327,7 +328,7 @@ export class WorkflowEngine {
    * @param inputs - The actual inputs provided for execution.
    * @throws Error if validation fails.
    */
-  private validateInputs(workflow: WorkflowDefinition, inputs: Record<string, any>): void {
+  private validateInputs(workflow: WorkflowDefinition, inputs: Record<string, unknown>): void {
     if (!workflow.inputs) return;
 
     const errors: string[] = [];
@@ -572,7 +573,7 @@ export class WorkflowEngine {
   private async resumeFromCheckpoint(
     checkpointId: UUID,
     workflow: WorkflowDefinition,
-    inputs: Record<string, any>
+    inputs: Record<string, unknown>
   ): Promise<WorkflowExecution> {
     try {
       const store = await this.storageManager.getStore();
@@ -708,7 +709,7 @@ export class WorkflowEngine {
     }
   }
 
-  async getExecutionAuditTrail(executionId: UUID): Promise<any[]> {
+  async getExecutionAuditTrail(executionId: UUID): Promise<AuditEntry[]> {
     try {
       const store = await this.storageManager.getStore();
       const result = await store.getAuditTrail(executionId);
@@ -719,10 +720,10 @@ export class WorkflowEngine {
     }
   }
 
-  async getStorageStats(): Promise<any> {
+  async getStorageStats(): Promise<StorageStats | { error: string }> {
     try {
       const result = await this.storageManager.getStats();
-      return result.success ? result.data : { error: result.error };
+      return result.success && result.data ? result.data : { error: result.error ?? 'Unknown error' };
     } catch (error) {
       logger.error('Error getting storage stats', { error });
       return { error: String(error) };
@@ -737,62 +738,27 @@ export class WorkflowEngine {
   }
 
   /**
-   * Detects the version of the workflow definition.
-   * @param workflow - The workflow definition to check.
-   * @returns 1 for V1, 2 for V2.
-   */
-  private detectWorkflowVersion(workflow: any): 1 | 2 {
-    if (workflow.version === 2 || (workflow.nodes && !Array.isArray(workflow.nodes))) {
-      return 2;
-    }
-    return 1;
-  }
-
-  /**
-   * Normalizes a workflow definition to the internal structure (V2-like).
+   * Normalizes a workflow definition to the internal structure.
+   *
+   * Calls throwIfV1() first to provide a clear migration error for V1 workflows
+   * rather than silently converting them. Only V2 workflows are accepted.
+   *
    * @param workflow - The input workflow definition.
    * @returns The normalized WorkflowDefinition.
+   * @throws V1MigrationError if input is a V1 workflow
    */
-  private normalizeWorkflow(workflow: any): WorkflowDefinition {
-    const version = this.detectWorkflowVersion(workflow);
+  private normalizeWorkflow(workflow: unknown): WorkflowDefinition {
+    // Guard: reject V1 workflows with a clear migration error
+    throwIfV1(workflow);
 
-    if (version === 2) {
-      // Already V2, but ensure it matches internal WorkflowDefinition
-      // Internal WorkflowDefinition uses 'startNode', V2 uses 'start'
-      return {
-        ...workflow,
-        version: '2.0',
-        startNode: workflow.startNode || workflow.start,
-        nodes: workflow.nodes
-      } as WorkflowDefinition;
-    }
+    const wf = workflow as WorkflowDefinitionV2 | WorkflowDefinition;
 
-    // Convert V1 to V2
-    return this.convertV1ToV2(workflow);
-  }
-
-  /**
-   * Converts a V1 workflow (array-based) to V2 (dictionary-based).
-   * @param workflow - V1 workflow definition.
-   * @returns Normalized WorkflowDefinition.
-   */
-  private convertV1ToV2(workflow: WorkflowDefinitionV1): WorkflowDefinition {
-    const nodes: Record<string, NodeDefinition> = {};
-
-    if (Array.isArray(workflow.nodes)) {
-      workflow.nodes.forEach((node) => {
-        nodes[node.id] = node;
-      });
-    }
-
+    // Map V2 external schema ('start') to internal WorkflowDefinition ('startNode')
     return {
-      name: workflow.name || 'Untitled Workflow',
+      ...wf,
       version: '2.0',
-      description: 'Converted from V1',
-      nodes,
-      startNode: workflow.nodes && workflow.nodes.length > 0 ? workflow.nodes[0].id : '',
-      variables: workflow.variables || {},
-      inputs: {}
-    };
+      startNode: (wf as WorkflowDefinition).startNode || (wf as WorkflowDefinitionV2).start,
+      nodes: wf.nodes,
+    } as WorkflowDefinition;
   }
 }

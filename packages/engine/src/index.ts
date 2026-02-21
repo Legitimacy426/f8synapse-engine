@@ -23,7 +23,10 @@ export type { WorkflowDefinition, WorkflowExecution, BaseNode, NodeContext, Node
 export type { UUID } from './types/common';
 export type { ISecretsAdapter, TenantContext, EngineFactoryConfig } from './engine/types';
 export type { ExecutionHooks } from './engine/ExecutionOrchestrator';
-export type { WorkflowDefinitionV1, WorkflowDefinitionV2, WorkflowDefinitionInput } from './types/workflow-schema';
+export type { WorkflowDefinitionV2, WorkflowDefinitionInput } from './types/workflow-schema';
+
+// V1 migration utilities — helps consumers understand the V1 → V2 migration path
+export { detectV1Workflow, throwIfV1, V1MigrationError } from './utils/v1-migration';
 
 // Persistence
 export { StorageManager } from './persistence/StorageManager';

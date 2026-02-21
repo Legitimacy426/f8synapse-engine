@@ -213,7 +213,7 @@ export interface TenantContext {
     /** Tenant tier/plan */
     tier?: string;
     /** Custom tenant properties */
-    properties?: Record<string, any>;
+    properties?: Record<string, unknown>;
   };
 
   /** Optional rate limiting configuration */
@@ -253,8 +253,10 @@ export interface EngineFactoryConfig {
   };
   /** Convex dependencies required when storage.provider is 'convex' */
   convexDeps?: {
-    client: any; // ConvexHttpClient from the consuming app
-    api: any;    // Generated API reference from the consuming app
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    client: any; // Must be `any`: ConvexHttpClient type requires the "convex" package which is not a dependency of this engine
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    api: any;    // Must be `any`: the generated API type is specific to the consuming app and cannot be imported here
   };
   /** Optional event bus for engine-to-app event routing */
   eventBus?: import('./interfaces/IEventBus').IEventBus;
