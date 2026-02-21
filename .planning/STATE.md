@@ -61,6 +61,10 @@ Recent decisions affecting current work:
 - [Phase 01-05]: ObservabilityManager wired via factory hooks (recordNodeStart/recordNodeComplete) without modifying ExecutionOrchestrator internals
 - [Phase 01-05]: ESLint v10 flat config at workspace root — lint script in each package, build depends on lint via turbo.json
 - [Phase 01-05]: Math.random() for jitter (backoff) and sampling probability is exempted from no-restricted-syntax — only ID generation is blocked
+- [02-01]: Vitest v4 coverage config uses coverage.include (not coverage.all which was removed in v4)
+- [02-01]: AgentNode sandbox tests use describe.skipIf when isolated-vm native binary not compiled — real tests, not mocked
+- [02-01]: DAGStress tests target ExecutionOrchestrator.executeWorkflow directly with 50 independent nodes (no ParallelNode dependency)
+- [02-01]: CheckpointResume tests inject MemoryExecutionStore via createWorkflowEngine factory config.store
 - [Phase 02]: validateCircularDependencies builds adjacency list from both structural (next/onError) and data-flow (variable reference) edges — cycles trigger same detection regardless of edge type
 - [Phase 02]: DX-03: StorageManager optional dependency errors include exact pnpm install command and createWorkflowEngine() config snippet — no reference to non-existent adapter packages
 
@@ -77,5 +81,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 02-04-PLAN.md (WorkflowValidator DFS cycle detection + DX-03 StorageManager error messages) — SUMMARY.md created.
+Stopped at: Completed 02-01-PLAN.md (Vitest v4 upgrade, security regression tests, checkpoint/resume tests) — SUMMARY.md created.
 Resume file: .planning/phases/02-test-coverage-documentation/02-05-PLAN.md
