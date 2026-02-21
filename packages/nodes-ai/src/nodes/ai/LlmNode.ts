@@ -41,6 +41,22 @@ interface FallbackInfo {
 }
 
 /**
+ * Get OpenRouter HTTP-Referer header from tenant context metadata.
+ * Returns an empty object if no referer is configured — OpenRouter does not require this header.
+ */
+function getOpenRouterHeaders(tenantContext?: TenantContext): Record<string, string> {
+    const appUrl =
+        tenantContext?.metadata?.properties?.appUrl ||
+        tenantContext?.metadata?.properties?.httpReferer;
+
+    if (appUrl) {
+        return { 'HTTP-Referer': appUrl };
+    }
+
+    return {};
+}
+
+/**
  * LlmNode - Simple LLM text completion with OpenRouter fallback
  *
  * Extracted from LangChainNode for better developer experience.
@@ -249,7 +265,7 @@ export class LlmNode implements BaseNode {
 
         // Try to get the primary provider's API key
         const apiKeyName = this.getApiKeyName(provider);
-        const primaryApiKey = await tenantContext.secretsAdapter.getSecret(tenantId, apiKeyName);
+        const primaryApiKey = await tenantContext.secretsAdapter.getSecret(apiKeyName);
 
         // If we have the primary key, use it
         if (primaryApiKey) {
@@ -257,7 +273,8 @@ export class LlmNode implements BaseNode {
                 provider,
                 requestedModel,
                 primaryApiKey,
-                { temperature, maxTokens, timeout }
+                { temperature, maxTokens, timeout },
+                tenantContext
             );
 
             if (initializedModel) {
@@ -267,7 +284,7 @@ export class LlmNode implements BaseNode {
 
         // Primary key not found - try OpenRouter fallback
         if (!disableFallback && provider !== 'openrouter') {
-            const openRouterKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'OPENROUTER_API_KEY');
+            const openRouterKey = await tenantContext.secretsAdapter.getSecret('OPENROUTER_API_KEY');
 
             if (openRouterKey) {
                 // Map model to OpenRouter format
@@ -290,8 +307,8 @@ export class LlmNode implements BaseNode {
                     configuration: {
                         baseURL: 'https://openrouter.ai/api/v1',
                         defaultHeaders: {
-                            'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                            'X-Title': 'NextJS Engine (LlmNode Fallback)'
+                            ...getOpenRouterHeaders(tenantContext),
+                            'X-Title': 'f8synapse Engine (LlmNode Fallback)'
                         }
                     }
                 });
@@ -327,7 +344,8 @@ export class LlmNode implements BaseNode {
         provider: string,
         model: string,
         apiKey: string,
-        options: { temperature: number; maxTokens: number; timeout: number }
+        options: { temperature: number; maxTokens: number; timeout: number },
+        tenantContext?: TenantContext
     ): Promise<any> {
         const { temperature, maxTokens, timeout } = options;
 
@@ -368,8 +386,8 @@ export class LlmNode implements BaseNode {
                         configuration: {
                             baseURL: 'https://openrouter.ai/api/v1',
                             defaultHeaders: {
-                                'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                                'X-Title': 'NextJS Engine'
+                                ...getOpenRouterHeaders(tenantContext),
+                                'X-Title': 'f8synapse Engine'
                             }
                         }
                     });
@@ -470,7 +488,7 @@ export class LlmNode implements BaseNode {
         const requestedModel = config.model || this.getDefaultModel(config.provider);
 
         // Check if OpenRouter key is available
-        const openRouterKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'OPENROUTER_API_KEY');
+        const openRouterKey = await tenantContext.secretsAdapter.getSecret('OPENROUTER_API_KEY');
         if (!openRouterKey) {
             logger.debug('OpenRouter fallback not available - no API key', { tenantId });
             return null;
@@ -509,8 +527,8 @@ export class LlmNode implements BaseNode {
                 configuration: {
                     baseURL: 'https://openrouter.ai/api/v1',
                     defaultHeaders: {
-                        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-                        'X-Title': 'NextJS Engine (Runtime Fallback)'
+                        ...getOpenRouterHeaders(tenantContext),
+                        'X-Title': 'f8synapse Engine (Runtime Fallback)'
                     }
                 }
             });

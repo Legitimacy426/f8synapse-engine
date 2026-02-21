@@ -466,7 +466,7 @@ export class AgentNode implements BaseNode {
 
         // Try to get the primary provider's API key
         const apiKeyName = this.getApiKeyName(provider);
-        const primaryApiKey = await tenantContext.secretsAdapter.getSecret(tenantId, apiKeyName);
+        const primaryApiKey = await tenantContext.secretsAdapter.getSecret(apiKeyName);
 
         // If we have the primary key, use it
         if (primaryApiKey) {
@@ -485,7 +485,7 @@ export class AgentNode implements BaseNode {
 
         // Primary key not found - try OpenRouter fallback
         if (!disableFallback && provider !== 'openrouter') {
-            const openRouterKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'OPENROUTER_API_KEY');
+            const openRouterKey = await tenantContext.secretsAdapter.getSecret('OPENROUTER_API_KEY');
 
             if (openRouterKey) {
                 // Map model to OpenRouter format
@@ -689,7 +689,7 @@ export class AgentNode implements BaseNode {
         const requestedModel = config.model || this.getDefaultModel(config.provider);
 
         // Check if OpenRouter key is available
-        const openRouterKey = await tenantContext.secretsAdapter.getSecret(tenantId, 'OPENROUTER_API_KEY');
+        const openRouterKey = await tenantContext.secretsAdapter.getSecret('OPENROUTER_API_KEY');
         if (!openRouterKey) {
             logger.debug('OpenRouter fallback not available - no API key', { tenantId });
             return null;

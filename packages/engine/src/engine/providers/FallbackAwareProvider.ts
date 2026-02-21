@@ -219,10 +219,7 @@ export class FallbackAwareProvider implements IAiProviderAdapter {
     const originalModel = params.model || this.primaryProvider.getDefaultModel();
 
     // Check if OpenRouter API key exists
-    const openRouterKey = await this.ctx.secretsAdapter?.getSecret(
-      this.ctx.tenantId,
-      'OPENROUTER_API_KEY'
-    );
+    const openRouterKey = await this.ctx.secretsAdapter?.getSecret('OPENROUTER_API_KEY');
 
     if (!openRouterKey) {
       throw new Error(
@@ -325,8 +322,7 @@ export class FallbackAwareProvider implements IAiProviderAdapter {
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-        'X-Title': 'NextJS Engine (Fallback)'
+        'X-Title': 'f8synapse Engine (Fallback)'
       },
       body: JSON.stringify({
         model,
@@ -385,7 +381,7 @@ export class FallbackAwareProvider implements IAiProviderAdapter {
       return false;
     }
 
-    const key = await this.ctx.secretsAdapter.getSecret(this.ctx.tenantId, keyName);
+    const key = await this.ctx.secretsAdapter.getSecret(keyName);
     return key !== null && key !== '';
   }
 

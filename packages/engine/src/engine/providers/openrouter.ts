@@ -30,7 +30,7 @@ export class OpenRouterAdapter extends OpenAIAdapter {
     } = params;
     
     // Get API key from tenant's secrets
-    const apiKey = await (this as any).ctx.secretsAdapter?.getSecret((this as any).ctx.tenantId, 'OPENROUTER_API_KEY');
+    const apiKey = await (this as any).ctx.secretsAdapter?.getSecret('OPENROUTER_API_KEY');
     
     if (!apiKey) {
       throw new Error(
@@ -56,8 +56,7 @@ export class OpenRouterAdapter extends OpenAIAdapter {
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'https://nextjs-engine.vercel.app',
-          'X-Title': 'NextJS Engine'
+          'X-Title': 'f8synapse Engine'
         },
         body: JSON.stringify({
           model,
