@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 1 of 5 (Security Hardening + Reliability)
-Plan: 3 of 5 in current phase
+Plan: 4 of 5 in current phase
 Status: In progress
-Last activity: 2026-02-21 — Plan 01-03 complete (SEC-03, SEC-04 done)
+Last activity: 2026-02-21 — Plan 01-04 complete (SCH-01 V1 removal, SCH-02 migration errors, SCH-03 any types, SCH-04/05 peer deps)
 
-Progress: [██░░░░░░░░] 6% (3/50 plans across all phases)
+Progress: [██░░░░░░░░] 8% (4/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: ~7.7 min
-- Total execution time: ~23 min
+- Total plans completed: 4
+- Average duration: ~6.2 min
+- Total execution time: ~26 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-security-hardening-reliability | 3/5 | ~23 min | ~7.7 min |
+| 01-security-hardening-reliability | 4/5 | ~26 min | ~6.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min), 01-03 (~7 min)
+- Last 5 plans: 01-01 (~8 min), 01-02 (~8 min), 01-03 (~7 min), 01-04 (~3 min)
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -55,6 +55,8 @@ Recent decisions affecting current work:
 - [01-03]: ISecretsAdapter aligned to constructor-injected pattern: getSecret(key) not getSecret(tenantId, key) — prevents per-call tenantId spoofing
 - [01-03]: InMemorySecretsAdapter simplified to single-tenant (TenantContext at construction) — old multi-tenant Map removed
 - [01-03]: RFC 6598 CGN range (100.64/10) included in SSRF protection alongside RFC 1918
+- [Phase 01-04]: WorkflowDefinitionV1 type removed entirely — clean break, no backward compatibility shim (pre-1.0 decision)
+- [Phase 01-04]: StorageManager.createStore() made async for dynamic import() lazy-loading of Redis/SQLite optional stores
 
 ### Pending Todos
 
@@ -69,5 +71,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 01-03-PLAN.md (SEC-03 tenant secret isolation, SEC-04 SSRF hardening) — SUMMARY.md created
-Resume file: .planning/phases/01-security-hardening-reliability/01-04-PLAN.md
+Stopped at: Completed 01-04-PLAN.md (SCH-01 V1 removal, SCH-02 migration errors, SCH-03 any types, SCH-04/05 peer deps) — SUMMARY.md created
+Resume file: .planning/phases/01-security-hardening-reliability/01-05-PLAN.md
