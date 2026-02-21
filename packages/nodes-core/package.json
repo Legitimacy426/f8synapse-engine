@@ -30,8 +30,15 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@f8synapse/engine": "workspace:*",
+    "@f8synapse/engine": "workspace:*"
+  },
+  "peerDependencies": {
     "ioredis": "^5.9.2"
+  },
+  "peerDependenciesMeta": {
+    "ioredis": {
+      "optional": true
+    }
   },
   "optionalDependencies": {
     "isolated-vm": "^6.0.2"

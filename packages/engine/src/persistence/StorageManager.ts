@@ -8,16 +8,18 @@ import { WorkflowDefinition } from '../types/node';
 import { MemoryExecutionStore } from './MemoryExecutionStore';
 import { FileExecutionStore } from './FileExecutionStore';
 import { ConvexExecutionStore } from './ConvexExecutionStore';
-import { RedisExecutionStore } from './RedisExecutionStore';
-import { SQLiteExecutionStore } from './SQLiteExecutionStore';
 import { logger } from '../utils/logger';
+
+// RedisExecutionStore and SQLiteExecutionStore are NOT imported statically.
+// They are lazy-loaded via dynamic import when first requested, so that
+// importing @f8synapse/engine does not require ioredis or sqlite3 to be installed.
 
 export class StorageManager {
   private store: IExecutionStore | null = null;
   private config: StorageConfig;
   private tenantId: string;
-  private convexClient?: any; // Injected ConvexHttpClient for Convex provider
-  private convexApi?: any;    // Injected generated API reference for Convex provider
+  private convexClient?: unknown; // Injected ConvexHttpClient for Convex provider
+  private convexApi?: unknown;    // Injected generated API reference for Convex provider
   /** Tracks whether the store has been initialized (relevant for injected stores) */
   private initialized = false;
   /** Pre-constructed store provided via fromStore() — bypasses createStore() */
@@ -26,7 +28,7 @@ export class StorageManager {
   constructor(
     tenantId: string,
     config: Partial<StorageConfig> = {},
-    convexDeps?: { client: any; api: any }
+    convexDeps?: { client: unknown; api: unknown }
   ) {
     if (!tenantId) {
       throw new Error('StorageManager requires a valid tenantId.');
@@ -68,13 +70,13 @@ export class StorageManager {
 
     // Normal factory path
     if (!this.store) {
-      this.store = this.createStore();
+      this.store = await this.createStore();
       await this.store.initialize();
     }
     return this.store;
   }
 
-  private createStore(): IExecutionStore {
+  private async createStore(): Promise<IExecutionStore> {
     const tenantConfig = {
       ...this.config,
       connection: {
@@ -86,20 +88,57 @@ export class StorageManager {
     switch (this.config.provider) {
       case 'memory':
         return new MemoryExecutionStore(tenantConfig);
+
       case 'file':
+        // FileExecutionStore uses only Node.js built-ins (fs/path) — no peer deps needed
         return new FileExecutionStore(tenantConfig);
+
       case 'convex':
         if (!this.convexClient || !this.convexApi) {
           throw new Error('StorageManager requires convexDeps { client, api } when using Convex provider');
         }
-        return new ConvexExecutionStore(this.tenantId, this.convexClient, this.convexApi, tenantConfig);
-      case 'redis':
-        return new RedisExecutionStore(this.tenantId, tenantConfig);
-      case 'sqlite':
-        return new SQLiteExecutionStore(this.tenantId, tenantConfig);
+        return new ConvexExecutionStore(
+          this.tenantId,
+          this.convexClient,
+          this.convexApi,
+          tenantConfig
+        );
+
+      case 'redis': {
+        // Lazy-load RedisExecutionStore to avoid requiring ioredis at import time.
+        // ioredis is an optional peer dependency — users must install it separately.
+        try {
+          const { RedisExecutionStore } = await import('./RedisExecutionStore');
+          return new RedisExecutionStore(this.tenantId, tenantConfig);
+        } catch {
+          throw new Error(
+            'Redis storage requires the "ioredis" package.\n' +
+            'Install it: pnpm add ioredis\n' +
+            'Then configure ioredis as a peer dependency in your project.\n' +
+            'RedisExecutionStore is included in @f8synapse/engine but requires ioredis as a peer dependency.'
+          );
+        }
+      }
+
+      case 'sqlite': {
+        // Lazy-load SQLiteExecutionStore to avoid requiring sqlite3 at import time.
+        // sqlite3 is an optional peer dependency — users must install it separately.
+        try {
+          const { SQLiteExecutionStore } = await import('./SQLiteExecutionStore');
+          return new SQLiteExecutionStore(this.tenantId, tenantConfig);
+        } catch {
+          throw new Error(
+            'SQLite storage requires the "sqlite3" package.\n' +
+            'Install it: pnpm add sqlite3\n' +
+            'SQLiteExecutionStore is included in @f8synapse/engine but requires sqlite3 as a peer dependency.'
+          );
+        }
+      }
+
       case 'postgresql':
         logger.warn(`Storage provider "${this.config.provider}" is not yet implemented. Falling back to memory.`);
         return new MemoryExecutionStore(tenantConfig);
+
       default:
         logger.warn(`Unsupported storage provider "${this.config.provider}". Falling back to memory.`);
         return new MemoryExecutionStore(tenantConfig);
@@ -117,7 +156,7 @@ export class StorageManager {
     }
   }
 
-  async getStats(): Promise<StorageOperationResult<any>> {
+  async getStats(): Promise<StorageOperationResult<unknown>> {
     if (!this.store) {
       await this.getStore();
     }
