@@ -10,29 +10,35 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 2 of 5 (Test Coverage + Documentation)
-Plan: 02-02 complete (plan 6 of 6 in current phase)
-Status: Phase 02 in progress — plan 02-02 complete
-Last activity: 2026-02-21 — Plan 02-02 complete (WorkflowEngine, StorageManager, MemoryExecutionStore, ConditionalNode, HttpRequestNode tests — 40.71% coverage)
+Plan: 02-06 complete (plan 6 of 6 in current phase — PHASE 02 DONE)
+Status: Phase 02 complete — all 6 plans done
+Last activity: 2026-02-21 — Plan 02-06 complete (7 runnable TypeScript examples: hello world, HTTP, AI, conditional, multi-agent, parallel, checkpoint/resume)
 
-Progress: [████░░░░░░] 22% (11/50 plans across all phases)
+Progress: [████░░░░░░] 24% (12/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11 (5 phase-01 + 6 phase-02)
-- Average duration: ~7.4 min
-- Total execution time: ~81 min
+- Total plans completed: 12 (5 phase-01 + 6 phase-02 + 1 pending)
+- Average duration: ~7.3 min
+- Total execution time: ~87 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
-| 02-test-coverage-documentation | 6/6 (DONE) | ~45 min | ~7.5 min |
+| 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (~13 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (pending)
+- Last 5 plans: 02-02 (~13 min), 02-03 (~8 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min)
 - Trend: Steady
+
+**Performance Metrics Table:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 02 P06 | 960s | 2 tasks | 10 files |
 
 *Updated after each plan completion*
 
@@ -73,6 +79,8 @@ Recent decisions affecting current work:
 - [02-02]: ConditionalNode and HttpRequestNode tested via inline engine-compatible implementations — avoids cross-package import issues in engine test suite
 - [02-02]: SSRFError messages match /Blocked/ pattern (not /SSRF/) — error messages use "Blocked private IP", "Blocked localhost", "Blocked metadata endpoint" format
 - [02-02]: DX-03 StorageManager tests use try/catch pattern — stores can be imported without optional deps; error only thrown when deps are missing
+- [Phase 02-06]: examples/tsconfig.json with path mappings resolves workspace packages for tsx without requiring pnpm link — enables running examples from repo root
+- [Phase 02-06]: 07-checkpoint-resume uses engine.getExecutionCheckpoints(executionId) to get checkpoint IDs — resumeFromCheckpoint takes checkpoint.id not execution.id
 
 ### Pending Todos
 
@@ -87,5 +95,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-21
-Stopped at: Completed 02-02-PLAN.md (WorkflowEngine, StorageManager, MemoryExecutionStore, ConditionalNode, HttpRequestNode tests — 40.71% coverage) — SUMMARY.md created.
-Resume file: .planning/phases/02-test-coverage-documentation/02-06-PLAN.md (Phase 2 final plan — if not yet complete)
+Stopped at: Completed 02-06-PLAN.md (7 runnable TypeScript examples: hello world, HTTP, AI, conditional, multi-agent, parallel, checkpoint/resume) — SUMMARY.md created. Phase 02 complete.
+Resume file: Next phase — Phase 03 (first plan TBD)
