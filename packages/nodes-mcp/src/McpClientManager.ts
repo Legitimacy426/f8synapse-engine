@@ -20,21 +20,45 @@ export interface ServerParams {
  *
  * Each `TenantContext` should hold its own `McpClientManager` instance.
  * Closing one tenant's manager does not affect other tenants.
+ *
+ * @param allowedCommands - Optional allowlist of permitted subprocess commands.
+ *   When provided, only commands in this list may be spawned via
+ *   StdioClientTransport. When omitted (default), all commands are permitted
+ *   for backward compatibility.
+ *   - `undefined` (default): open policy — any command is permitted
+ *   - `string[]` with entries: only listed commands are permitted
+ *   - `[]` (empty array): deny all — no command is permitted
  */
 export class McpClientManager implements IMcpClientManager {
   private clients = new Map<string, { client: Client; tools: string[] }>();
+  private readonly allowedCommands: Set<string> | null;
+
+  constructor(allowedCommands?: string[]) {
+    this.allowedCommands = allowedCommands != null ? new Set(allowedCommands) : null;
+  }
 
   /**
    * Returns a connected MCP client for the named server, creating and caching
    * the connection on first call.
    *
-   * On first connect: spawns the server via StdioClientTransport, runs the MCP
+   * On first connect: validates the command against the allowlist (if
+   * configured), spawns the server via StdioClientTransport, runs the MCP
    * initialize handshake, calls listTools(), and caches prefixed tool names as
    * `${serverName}__${tool.name}`.
+   *
+   * @throws {Error} If `allowedCommands` was provided and `params.command` is
+   *   not in the set.
    */
   async getClient(serverName: string, params: ServerParams): Promise<Client> {
     const existing = this.clients.get(serverName);
     if (existing) return existing.client;
+
+    if (this.allowedCommands !== null && !this.allowedCommands.has(params.command)) {
+      throw new Error(
+        `MCP server command not in allowlist: "${params.command}". ` +
+          `Permitted: ${[...this.allowedCommands].join(', ')}`,
+      );
+    }
 
     const transport = new StdioClientTransport({
       command: params.command,
