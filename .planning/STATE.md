@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 6 of 7 (Security + Reliability Gap Closure)
-Plan: 2 of 3 complete (06-02 done: MCP subprocess command allowlist in McpClientManager)
-Status: In progress — Plans 01-02 complete; Plan 03 pending
-Last activity: 2026-02-22 — 06-02 complete: subprocess allowlist + 5 regression tests (SEC-04 closed)
+Plan: 3 of 3 complete (06-03 done: AI rate limit enforcement wired into LlmNode, AgentNode, AiCompletionNode)
+Status: Phase 6 COMPLETE — all 3 plans done (SSRF, subprocess allowlist, AI rate limiting)
+Last activity: 2026-02-22 — 06-03 complete: checkLimit() in all three AI nodes, 12 tests (REL-05 closed)
 
 Progress: [██████████] 100% (29/29 plans across phases 1-5); gap closure phases 6-7 pending
 
@@ -55,6 +55,7 @@ Progress: [██████████] 100% (29/29 plans across phases 1-5);
 | Phase 05-dx-ecosystem-publish P07 | 480 | 2 tasks | 1 files |
 | Phase 06-security-reliability-gap-closure P01 | 109 | 2 tasks | 2 files |
 | Phase 06-security-reliability-gap-closure P02 | 240 | 2 tasks | 2 files |
+| Phase 06-security-reliability-gap-closure P03 | 252 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -131,6 +132,8 @@ Recent decisions affecting current work:
 - [Phase 06]: [06-02]: Allowlist check placed after cache lookup — security boundary is at first-connect time
 - [Phase 06-security-reliability-gap-closure]: [06-01]: SSRF guard runs before cache.get() in A2AClientManager — prevents previously-cached malicious URL from bypassing validation on repeat calls
 - [Phase 06-security-reliability-gap-closure]: [06-01]: SSRFError re-thrown as plain Error with 'A2A agent URL blocked by SSRF protection:' prefix — manager class throws (not returns NodeResult like HttpRequestNode)
+- [Phase 06-security-reliability-gap-closure]: Rate limit guard placed as FIRST check in execute() for all AI nodes — cheapest check short-circuits before config validation and provider calls
+- [Phase 06-security-reliability-gap-closure]: Optional chaining tenantContext.engine?.getRateLimitManager() in AI nodes — engine field is optional, nodes work without full engine context (test environments)
 
 ### Pending Todos
 
@@ -141,5 +144,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 06-02-PLAN.md (MCP subprocess allowlist in McpClientManager + 5 regression tests; SEC-04 closed)
-Resume file: Phase 06 Plans 01-02 complete — continue with 06-03 (rate limiting)
+Stopped at: Completed 06-03-PLAN.md (AI rate limit enforcement: checkLimit in all three AI nodes; REL-05 closed; Phase 06 COMPLETE)
+Resume file: Phase 06 complete — all 3 plans done; proceed to Phase 7 gap closure
