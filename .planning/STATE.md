@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 4 — A2A Integration (Phase 3 complete)
+**Current focus:** Phase 5 — DX, Ecosystem + Publish
 
 ## Current Position
 
-Phase: 4 of 5 (A2A Agent Interoperability)
-Plan: 04-03 complete (plan 3 of 3 in current phase) — PHASE 04 COMPLETE
-Status: Phase 04 done — 3/3 plans done; all 6 A2A requirements complete (A2A-01 through A2A-06)
-Last activity: 2026-02-22 — Plan 04-03 complete (AgentCardSigner ES256 JWS + JCS canonicalization; 8 tests; A2A-05 complete)
+Phase: 5 of 5 (DX, Ecosystem + Publish)
+Plan: 05-01 complete (plan 1 of N in current phase)
+Status: Phase 05 in progress — REL-04 (per-tenant concurrency) and REL-05 (AI rate limiting) complete
+Last activity: 2026-02-22 — Plan 05-01 complete (ConcurrencyManager + RateLimitManager wired into WorkflowEngine; 9 new tests; REL-04+REL-05 complete)
 
-Progress: [███████░░░] 36% (18/50 plans across all phases)
+Progress: [███████░░░] 38% (19/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 — phase 04 DONE)
-- Average duration: ~6.2 min
-- Total execution time: ~98 min
+- Total plans completed: 19 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 + 1 phase-05)
+- Average duration: ~6.0 min
+- Total execution time: ~101 min
 
 **By Phase:**
 
@@ -48,6 +48,7 @@ Progress: [███████░░░] 36% (18/50 plans across all phases)
 | Phase 04 P01 | 180 | 2 tasks | 11 files |
 | Phase 04 P03 | 158 | 1 tasks | 4 files |
 | Phase 04 P02 | 360 | 2 tasks | 6 files |
+| Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,10 @@ Recent decisions affecting current work:
 - [Phase 04]: A2AClientManager uses single ClientFactory with createFromUrl() per URL — factory handles Agent Card fetch and transport negotiation
 - [Phase 04]: vi.hoisted() for constructor mocks in vitest avoids ReferenceError from hoisting; regular function keyword required (arrow functions not constructable with new)
 - [Phase 04]: A2AAgentNode uses (client as any).sendMessage() — IA2AClientManager.getClient() returns Promise<unknown>; cast contained in nodes-a2a leaf package (mirrors McpToolNode pattern)
+- [05-01]: ConcurrencyManager is per-WorkflowEngine-instance (per-tenant) — semaphores are created once for the engine lifetime, not per-call
+- [05-01]: getRateLimitManager() getter exposes RateLimitManager to AI nodes without changing TenantContext interface
+- [05-01]: gatedRunExecution wraps runExecution transparently — executeWorkflow signature unchanged, fire-and-forget callers unaffected
+- [05-01]: Semaphore queue uses shift() not pop() for FIFO to prevent starvation under sustained load
 
 ### Pending Todos
 
@@ -119,5 +124,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 04-03-PLAN.md (AgentCardSigner; 8 tests passing; A2A-05 complete; Phase 04 fully done)
-Resume file: Next phase — Phase 05 (OTel Observability)
+Stopped at: Completed 05-01-PLAN.md (ConcurrencyManager + RateLimitManager; 9 tests; REL-04 + REL-05 complete)
+Resume file: Next plan — Phase 05 plan 02
