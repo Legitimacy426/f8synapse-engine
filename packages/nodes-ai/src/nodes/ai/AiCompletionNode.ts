@@ -17,6 +17,18 @@ export class AiCompletionNode implements BaseNode {
     _context: NodeContext,
     tenantContext?: TenantContext
   ): Promise<NodeResult> {
+    // Rate limit enforcement — check before any provider call
+    const maxPerMinute = tenantContext?.rateLimits?.aiRequestsPerMinute;
+    if (maxPerMinute != null && isFinite(maxPerMinute)) {
+      const rlm = tenantContext!.engine?.getRateLimitManager();
+      if (rlm && !rlm.checkLimit(tenantContext!.tenantId, maxPerMinute)) {
+        return {
+          success: false,
+          error: `Rate limit exceeded: max ${maxPerMinute} AI requests per minute for tenant ${tenantContext!.tenantId}`,
+        };
+      }
+    }
+
     const {
       provider,
       prompt,

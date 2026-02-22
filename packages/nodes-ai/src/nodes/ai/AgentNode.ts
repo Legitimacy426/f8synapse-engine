@@ -87,7 +87,7 @@ function getOpenRouterHeaders(tenantContext?: TenantContext): Record<string, str
         tenantContext?.metadata?.properties?.httpReferer;
 
     if (appUrl) {
-        return { 'HTTP-Referer': appUrl };
+        return { 'HTTP-Referer': appUrl as string };
     }
 
     return {};
@@ -117,6 +117,18 @@ export class AgentNode implements BaseNode {
         context: NodeContext,
         tenantContext?: TenantContext
     ): Promise<NodeResult> {
+        // Rate limit enforcement — check before any provider call
+        const maxPerMinute = tenantContext?.rateLimits?.aiRequestsPerMinute;
+        if (maxPerMinute != null && isFinite(maxPerMinute)) {
+            const rlm = tenantContext!.engine?.getRateLimitManager();
+            if (rlm && !rlm.checkLimit(tenantContext!.tenantId, maxPerMinute)) {
+                return {
+                    success: false,
+                    error: `Rate limit exceeded: max ${maxPerMinute} AI requests per minute for tenant ${tenantContext!.tenantId}`,
+                };
+            }
+        }
+
         // 1. Validate Configuration
         const validation = AgentConfigSchema.safeParse(config);
         if (!validation.success) {
