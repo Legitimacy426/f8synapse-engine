@@ -27,12 +27,11 @@ npm install @f8synapse/nodes-ai
 
 ```typescript
 import { createWorkflowEngine } from '@f8synapse/engine';
-import { MemoryStore } from '@f8synapse/adapter-memory';
-import { createNodeRegistry } from '@f8synapse/nodes-core';
+import { createConfiguredNodeRegistry } from '@f8synapse/nodes-core';
 
 const engine = createWorkflowEngine(
   { tenantId: 'my-tenant' },
-  { nodeRegistry: createNodeRegistry(), store: new MemoryStore() }
+  { nodeRegistry: createConfiguredNodeRegistry(), storage: { provider: 'memory' } }
 );
 
 const workflow = {
@@ -59,7 +58,7 @@ console.log(result.status); // "completed"
   │   WorkflowEngine                                        │
   │     │                                                   │
   │     ├── NodeRegistry ──► Nodes                          │
-  │     │     (22 built-in: log, conditional, loop, ...)    │
+  │     │     (25 built-in: log, conditional, loop, ...)    │
   │     │                                                   │
   │     ├── ExecutionOrchestrator                           │
   │     │     (DAG traversal, parallel branches, retries)   │
@@ -78,7 +77,7 @@ console.log(result.status); // "completed"
 
 ## Features
 
-- **22 built-in node types** — logic (conditional, switch, loop, parallel), data (transform, template, code), HTTP, queues, AI, subworkflows, and more
+- **25 built-in node types** — logic (conditional, switch, loop, parallel), data (transform, template, code), HTTP, queues, AI, subworkflows, and more
 - **Multi-provider AI** — OpenAI, Anthropic, Gemini, OpenRouter with automatic fallback when a provider is unavailable
 - **Checkpoint and resume** — pause and resume long-running workflows; execution state persisted to your chosen store
 - **Multi-tenant isolation** — each engine instance = one tenant; secrets, storage, and AI providers fully scoped
@@ -110,19 +109,23 @@ See [examples/README.md](examples/README.md) for prerequisites and run commands.
 | Guide | Description |
 |-------|-------------|
 | [Getting Started](docs/getting-started.md) | Install, create your first engine, run a workflow in 15 minutes |
-| [Node Reference](docs/node-reference.md) | All 22 node types with config schema and example JSON |
+| [Node Reference](docs/node-reference.md) | All 25 node types with config schema and example JSON |
 | [Multi-Tenant Setup](docs/multi-tenant-setup.md) | Tenant isolation, per-tenant secrets, scoped engine creation |
 | [AI Provider Configuration](docs/ai-provider-configuration.md) | OpenAI, Anthropic, Gemini, OpenRouter setup with fallback chains |
+| [Advanced Features](docs/advanced-features.md) | Fluent builder API, OpenTelemetry tracing, cron and webhook triggers |
 
 ## Packages
 
 | Package | Description | Version |
 |---------|-------------|---------|
 | `@f8synapse/engine` | Core engine, orchestrator, adapters, providers | 0.1.0 |
-| `@f8synapse/nodes-core` | 17 built-in node types (logic, data, integration, utility) | 0.1.1 |
+| `@f8synapse/nodes-core` | 18 built-in node types (logic, data, integration, utility) | 0.1.1 |
 | `@f8synapse/nodes-ai` | 5 AI node types (LLM, agent, vector search, LangChain) | 0.1.0 |
+| `@f8synapse/nodes-mcp` | MCP tool node for calling MCP-compatible tool servers | 0.1.0 |
+| `@f8synapse/nodes-a2a` | A2A agent node for multi-agent interoperability | 0.1.0 |
 | `@f8synapse/adapter-memory` | In-memory execution store for development and testing | 0.1.0 |
 | `@f8synapse/adapter-convex` | Convex-backed execution store for production | 0.1.0 |
+| `@f8synapse/adapter-postgres` | PostgreSQL-backed execution store and secrets adapter | 0.1.0 |
 | `@f8synapse/sdk` | High-level SDK helpers | 0.1.0 |
 
 ## License
