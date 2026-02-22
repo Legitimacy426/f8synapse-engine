@@ -27,6 +27,7 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "pubcheck": "publint",
+    "test": "vitest run",
     "type-check": "tsc --noEmit",
     "lint": "eslint src/**/*.ts"
   },
@@ -38,6 +39,7 @@
   "devDependencies": {
     "publint": "^0.3.17",
     "tsdown": "^0.20.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
   }
 }
