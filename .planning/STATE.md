@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 5 of 5 (DX, Ecosystem + Publish)
-Plan: 05-01 complete (plan 1 of N in current phase)
-Status: Phase 05 in progress — REL-04 (per-tenant concurrency) and REL-05 (AI rate limiting) complete
-Last activity: 2026-02-22 — Plan 05-01 complete (ConcurrencyManager + RateLimitManager wired into WorkflowEngine; 9 new tests; REL-04+REL-05 complete)
+Plan: 05-06 complete (plan 6 of N in current phase)
+Status: Phase 05 in progress — TRG-03, TRG-04, PER-01, PER-02, PER-03 complete; @f8synapse/adapter-postgres shipped
+Last activity: 2026-02-22 — Plan 05-06 complete (adapter-postgres: PostgresExecutionStore + PostgresSecretsAdapter + schema.sql + 14 tests; PER-01 complete)
 
-Progress: [███████░░░] 38% (19/50 plans across all phases)
+Progress: [████████░░] 48% (24/50 plans across all phases)
 
 ## Performance Metrics
 
@@ -49,6 +49,8 @@ Progress: [███████░░░] 38% (19/50 plans across all phases)
 | Phase 04 P03 | 158 | 1 tasks | 4 files |
 | Phase 04 P02 | 360 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
+| Phase 05-dx-ecosystem-publish P05 | 480 | 2 tasks | 8 files |
+| Phase 05-dx-ecosystem-publish P06 | 120 | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -112,6 +114,15 @@ Recent decisions affecting current work:
 - [05-01]: getRateLimitManager() getter exposes RateLimitManager to AI nodes without changing TenantContext interface
 - [05-01]: gatedRunExecution wraps runExecution transparently — executeWorkflow signature unchanged, fire-and-forget callers unaffected
 - [05-01]: Semaphore queue uses shift() not pop() for FIFO to prevent starvation under sustained load
+- [05-05]: WaitForApprovalNode uses tenantContext.store (IExecutionStore) for audit entry, NOT tenantContext.storage (IStorageAdapter which is file-ops only)
+- [05-05]: AuditEntry.eventType union extended with approval_requested to accommodate human-in-the-loop audit events
+- [05-05]: ExecutionOrchestrator pause gate placed AFTER afterNode hook but BEFORE determineNextNode — result data captured before halting
+- [05-05]: MemoryExecutionStore confirmed production-ready — all 16 IExecutionStore methods implemented with zero stubs
+- [05-05]: ConvexExecutionStore documented with full integration requirements (PER-02) — all 16 methods present
+- [05-06]: adapter-postgres takes externally-managed pg Pool — consumer controls connection config, ssl, poolSize; adapter never manages Pool lifecycle
+- [05-06]: Full PersistentWorkflowExecution stored as JSONB state column — avoids column explosion; pg driver parses JSONB automatically
+- [05-06]: batch() in adapter-postgres uses sequential pool.query() without explicit transaction in 0.1.0 — documented as future enhancement
+- [05-06]: initialize() reads schema.sql from disk via readFileSync — single source of truth for DDL
 
 ### Pending Todos
 
@@ -124,5 +135,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 05-01-PLAN.md (ConcurrencyManager + RateLimitManager; 9 tests; REL-04 + REL-05 complete)
-Resume file: Next plan — Phase 05 plan 02
+Stopped at: Completed 05-06-PLAN.md (adapter-postgres: PostgresExecutionStore + PostgresSecretsAdapter + schema.sql + 14 tests; PER-01 complete)
+Resume file: Next plan — Phase 05 plan 07
