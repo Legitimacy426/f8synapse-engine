@@ -21,7 +21,7 @@ export type {
 // Engine types
 export type { WorkflowDefinition, WorkflowExecution, BaseNode, NodeContext, NodeResult, NodeDefinition, NodeConfigMap } from './types/node';
 export type { UUID } from './types/common';
-export type { ISecretsAdapter, TenantContext, EngineFactoryConfig } from './engine/types';
+export type { ISecretsAdapter, TenantContext, EngineFactoryConfig, IMcpClientManager } from './engine/types';
 export type { ExecutionHooks } from './engine/ExecutionOrchestrator';
 export type { WorkflowDefinitionV2, WorkflowDefinitionInput } from './types/workflow-schema';
 

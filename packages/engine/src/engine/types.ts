@@ -187,6 +187,32 @@ export interface IStorageAdapter {
 }
 
 /**
+ * Minimal interface for MCP client pool — implemented by @f8synapse/nodes-mcp McpClientManager.
+ *
+ * Defined here (without any @modelcontextprotocol/sdk imports) so that TenantContext can carry
+ * a typed `mcp` field without coupling the engine package to the MCP SDK.
+ */
+export interface IMcpClientManager {
+  /**
+   * Returns a connected MCP client for the named server, creating and caching
+   * the connection on first call. Returns Promise<unknown> here because the engine
+   * cannot reference the MCP SDK Client type — McpClientManager satisfies this
+   * with Promise<Client> which is assignable to Promise<unknown>.
+   */
+  getClient(serverName: string, params: { command: string; args: string[]; env?: Record<string, string> }): Promise<unknown>;
+
+  /**
+   * Returns prefixed tool names (serverName__toolName) for a connected server.
+   */
+  listPrefixedTools(serverName: string): string[];
+
+  /**
+   * Closes all connected MCP clients and clears the pool.
+   */
+  closeAll(): Promise<void>;
+}
+
+/**
  * Tenant context containing all tenant-specific adapters and configuration
  * This is the core object passed through the execution chain
  */
@@ -232,6 +258,9 @@ export interface TenantContext {
 
   /** Optional observability manager for security event emission */
   observability?: import('../observability/ObservabilityManager').ObservabilityManager;
+
+  /** Optional MCP client pool for McpToolNode calls (provided by @f8synapse/nodes-mcp) */
+  mcp?: IMcpClientManager;
 }
 
 /**
