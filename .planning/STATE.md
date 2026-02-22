@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 5 — DX, Ecosystem + Publish
+**Current focus:** Phase 6 — Security + Reliability Gap Closure
 
 ## Current Position
 
-Phase: 5 of 5 (DX, Ecosystem + Publish)
-Plan: 05-07 complete (plan 7 of 7 in current phase — PHASE COMPLETE)
-Status: Phase 05 COMPLETE — all DX-01 through DX-05 requirements satisfied; publish pipeline validated
-Last activity: 2026-02-22 — Plan 05-07 complete (publish pipeline validation: build + publint + tarball + changeset; DX-04+DX-05 complete)
+Phase: 6 of 7 (Security + Reliability Gap Closure)
+Plan: 1 of 3 complete (06-01 done: SSRF guard in A2AClientManager)
+Status: In progress — Plan 01 complete; Plans 02-03 pending
+Last activity: 2026-02-22 — 06-01 complete: SSRF guard + 6 regression tests (A2A-03/SEC-04 closed)
 
-Progress: [██████████] 58% (29/50 plans across all phases)
+Progress: [██████████] 100% (29/29 plans across phases 1-5); gap closure phases 6-7 pending
 
 ## Performance Metrics
 
@@ -53,6 +53,8 @@ Progress: [██████████] 58% (29/50 plans across all phases)
 | Phase 05-dx-ecosystem-publish P04 | 144 | 2 tasks | 7 files |
 | Phase 05-dx-ecosystem-publish P02 | 404 | 2 tasks | 5 files |
 | Phase 05-dx-ecosystem-publish P07 | 480 | 2 tasks | 1 files |
+| Phase 06-security-reliability-gap-closure P01 | 109 | 2 tasks | 2 files |
+| Phase 06-security-reliability-gap-closure P02 | 240 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -125,6 +127,10 @@ Recent decisions affecting current work:
 - [Phase 05-dx-ecosystem-publish]: vi.hoisted() required for mock variables inside vi.mock() factory in vitest — regular declarations inaccessible due to hoisting
 - [05-07]: No package.json fixes needed — all 9 packages already had correct exports maps, publishConfig, and files arrays from prior plans
 - [05-07]: Changeset uses minor bump for all packages — 0.0.0 to 0.1.0 initial public release; pnpm pack correctly rewrites workspace:* to real versions in tarballs
+- [Phase 06]: [06-02]: McpClientManager allowedCommands=undefined → null sentinel (open policy), [] → Set([]) (deny all)
+- [Phase 06]: [06-02]: Allowlist check placed after cache lookup — security boundary is at first-connect time
+- [Phase 06-security-reliability-gap-closure]: [06-01]: SSRF guard runs before cache.get() in A2AClientManager — prevents previously-cached malicious URL from bypassing validation on repeat calls
+- [Phase 06-security-reliability-gap-closure]: [06-01]: SSRFError re-thrown as plain Error with 'A2A agent URL blocked by SSRF protection:' prefix — manager class throws (not returns NodeResult like HttpRequestNode)
 
 ### Pending Todos
 
@@ -135,5 +141,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 05-07-PLAN.md (publish pipeline validation: build + publint + tarball + changeset; DX-04+DX-05 complete; Phase 05 COMPLETE)
-Resume file: Phase 05 complete — all 5 phases done
+Stopped at: Completed 06-01-PLAN.md (SSRF guard in A2AClientManager + 6 regression tests; A2A-03/SEC-04 closed)
+Resume file: Phase 06 Plan 01 complete — continue with 06-02 (URL allowlist) and 06-03 (rate limiting)
