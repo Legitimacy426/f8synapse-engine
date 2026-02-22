@@ -21,7 +21,8 @@ let privateKeyPem: string;
 let publicKeyPem: string;
 
 beforeAll(async () => {
-  const { privateKey, publicKey } = await generateKeyPair('ES256');
+  // extractable: true is required for exportPKCS8/exportSPKI (Web Crypto API)
+  const { privateKey, publicKey } = await generateKeyPair('ES256', { extractable: true });
   privateKeyPem = await exportPKCS8(privateKey);
   publicKeyPem = await exportSPKI(publicKey);
 });
