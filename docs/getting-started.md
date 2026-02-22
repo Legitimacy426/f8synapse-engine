@@ -28,8 +28,8 @@ npm install @f8synapse/nodes-ai
 
 ```typescript
 import { createWorkflowEngine } from '@f8synapse/engine';
-import { MemoryStore } from '@f8synapse/adapter-memory';
-import { createNodeRegistry } from '@f8synapse/nodes-core';
+import { MemoryExecutionStore } from '@f8synapse/adapter-memory';
+import { createConfiguredNodeRegistry } from '@f8synapse/nodes-core';
 ```
 
 `createWorkflowEngine` is the single entry point for creating a tenant-scoped engine instance. It takes two arguments:
@@ -41,8 +41,8 @@ import { createNodeRegistry } from '@f8synapse/nodes-core';
 const tenantContext = { tenantId: 'my-first-tenant' };
 
 const engine = createWorkflowEngine(tenantContext, {
-  nodeRegistry: createNodeRegistry(), // registers all 17 core nodes
-  store: new MemoryStore(),           // in-memory execution store
+  nodeRegistry: createConfiguredNodeRegistry(), // registers all 18 core nodes
+  store: new MemoryExecutionStore(),            // in-memory execution store
 });
 ```
 
@@ -109,16 +109,16 @@ Save this as `first-workflow.ts` and run with `ts-node first-workflow.ts`:
 
 ```typescript
 import { createWorkflowEngine, WorkflowDefinition } from '@f8synapse/engine';
-import { MemoryStore } from '@f8synapse/adapter-memory';
-import { createNodeRegistry } from '@f8synapse/nodes-core';
+import { MemoryExecutionStore } from '@f8synapse/adapter-memory';
+import { createConfiguredNodeRegistry } from '@f8synapse/nodes-core';
 
 async function main() {
   // 1. Create engine
   const engine = createWorkflowEngine(
     { tenantId: 'my-first-tenant' },
     {
-      nodeRegistry: createNodeRegistry(),
-      store: new MemoryStore(),
+      nodeRegistry: createConfiguredNodeRegistry(),
+      store: new MemoryExecutionStore(),
     }
   );
 
@@ -191,11 +191,11 @@ Once you've installed `@f8synapse/nodes-ai`, register the AI node registry along
 
 ```typescript
 import { createWorkflowEngine } from '@f8synapse/engine';
-import { MemoryStore } from '@f8synapse/adapter-memory';
-import { createNodeRegistry } from '@f8synapse/nodes-core';
+import { MemoryExecutionStore } from '@f8synapse/adapter-memory';
+import { createConfiguredNodeRegistry } from '@f8synapse/nodes-core';
 import { createAiNodeRegistry } from '@f8synapse/nodes-ai';
 
-const coreRegistry = createNodeRegistry();
+const coreRegistry = createConfiguredNodeRegistry();
 const aiRegistry = createAiNodeRegistry();
 
 // Merge AI nodes into core registry
@@ -210,7 +210,7 @@ const engine = createWorkflowEngine(
   },
   {
     nodeRegistry: coreRegistry,
-    store: new MemoryStore(),
+    store: new MemoryExecutionStore(),
     secrets: {
       provider: 'memory',
       initialData: {
@@ -256,6 +256,6 @@ console.log('AI says:', aiOutput.content);
 
 ## Next Steps
 
-- **[Node Reference](node-reference.md)** — Complete documentation for all 22 node types with config schemas and example JSON
+- **[Node Reference](node-reference.md)** — Complete documentation for all 25 node types with config schemas and example JSON
 - **[Multi-Tenant Setup](multi-tenant-setup.md)** — Configure tenant isolation, per-tenant secrets, and scoped engine instances
 - **[AI Provider Configuration](ai-provider-configuration.md)** — Set up OpenAI, Anthropic, Gemini, and OpenRouter with automatic fallback
