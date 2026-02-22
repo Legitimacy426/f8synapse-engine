@@ -47,6 +47,7 @@ Progress: [███████░░░] 36% (18/50 plans across all phases)
 | Phase 03 P03 | 145 | 2 tasks | 3 files |
 | Phase 04 P01 | 180 | 2 tasks | 11 files |
 | Phase 04 P03 | 158 | 1 tasks | 4 files |
+| Phase 04 P02 | 360 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -103,6 +104,9 @@ Recent decisions affecting current work:
 - [Phase 04]: flattenedVerify requires base64url string payload (not Uint8Array) — reconstructed from canonical JSON during verification
 - [Phase 04]: generateKeyPair requires extractable:true for exportPKCS8/exportSPKI (Web Crypto API constraint)
 - [Phase 04]: AgentCard signing strips existing signatures before JCS canonicalization to avoid circular hash dependency
+- [Phase 04]: A2AClientManager uses single ClientFactory with createFromUrl() per URL — factory handles Agent Card fetch and transport negotiation
+- [Phase 04]: vi.hoisted() for constructor mocks in vitest avoids ReferenceError from hoisting; regular function keyword required (arrow functions not constructable with new)
+- [Phase 04]: A2AAgentNode uses (client as any).sendMessage() — IA2AClientManager.getClient() returns Promise<unknown>; cast contained in nodes-a2a leaf package (mirrors McpToolNode pattern)
 
 ### Pending Todos
 
