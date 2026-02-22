@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 5 of 5 (DX, Ecosystem + Publish)
-Plan: 05-06 complete (plan 6 of N in current phase)
-Status: Phase 05 in progress — TRG-03, TRG-04, PER-01, PER-02, PER-03 complete; @f8synapse/adapter-postgres shipped
-Last activity: 2026-02-22 — Plan 05-06 complete (adapter-postgres: PostgresExecutionStore + PostgresSecretsAdapter + schema.sql + 14 tests; PER-01 complete)
+Plan: 05-04 complete (plan 4 of N in current phase)
+Status: Phase 05 in progress — TRG-01 (NodeCronScheduler) and TRG-02 (WebhookTriggerServer) complete
+Last activity: 2026-02-22 — Plan 05-04 complete (NodeCronScheduler IScheduler impl + WebhookTriggerServer Express; 13 tests; TRG-01+TRG-02 complete)
 
-Progress: [████████░░] 48% (24/50 plans across all phases)
+Progress: [████████░░] 44% (22/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 19 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 + 1 phase-05)
-- Average duration: ~6.0 min
-- Total execution time: ~101 min
+- Total plans completed: 22 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 + 4+ phase-05)
+- Average duration: ~5.8 min
+- Total execution time: ~103 min
 
 **By Phase:**
 
@@ -31,9 +31,10 @@ Progress: [████████░░] 48% (24/50 plans across all phases)
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 | 03-mcp-integration | 3/3 (DONE) | ~7 min | ~2.3 min |
 | 04-a2a-agent-interoperability | 3/3 (DONE) | ~9 min | ~3.0 min |
+| 05-dx-ecosystem-publish | 4+ in progress | ~9 min | ~2.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (~3 min), 03-03 (~2 min), 04-01 (~3 min), 04-02 (~3 min), 04-03 (~3 min)
+- Last 5 plans: 04-02 (~3 min), 04-03 (~3 min), 05-01 (~3 min), 05-04 (~2.4 min), steady
 - Trend: Steady
 
 **Performance Metrics Table:**
@@ -49,9 +50,7 @@ Progress: [████████░░] 48% (24/50 plans across all phases)
 | Phase 04 P03 | 158 | 1 tasks | 4 files |
 | Phase 04 P02 | 360 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
-| Phase 05-dx-ecosystem-publish P03 | 240 | 1 tasks | 5 files |
-| Phase 05-dx-ecosystem-publish P05 | 480 | 2 tasks | 8 files |
-| Phase 05-dx-ecosystem-publish P06 | 120 | 2 tasks | 8 files |
+| Phase 05-dx-ecosystem-publish P04 | 144 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -115,19 +114,10 @@ Recent decisions affecting current work:
 - [05-01]: getRateLimitManager() getter exposes RateLimitManager to AI nodes without changing TenantContext interface
 - [05-01]: gatedRunExecution wraps runExecution transparently — executeWorkflow signature unchanged, fire-and-forget callers unaffected
 - [05-01]: Semaphore queue uses shift() not pop() for FIFO to prevent starvation under sustained load
-- [05-03]: WorkflowBuilder uses Map<string, NodeDef> internally to preserve insertion order for node iteration during build()
-- [05-03]: Auto-chain sets next only when not already explicitly set — .then() sets next before the next .node() call so auto-chain respects explicit overrides
-- [05-03]: workflow() factory function returns WorkflowBuilder directly — all methods return this for full method chaining from the factory call
-- [05-03]: build() casts return as WorkflowDefinitionV2 — name field is optional in schema but builder always populates it
-- [05-05]: WaitForApprovalNode uses tenantContext.store (IExecutionStore) for audit entry, NOT tenantContext.storage (IStorageAdapter which is file-ops only)
-- [05-05]: AuditEntry.eventType union extended with approval_requested to accommodate human-in-the-loop audit events
-- [05-05]: ExecutionOrchestrator pause gate placed AFTER afterNode hook but BEFORE determineNextNode — result data captured before halting
-- [05-05]: MemoryExecutionStore confirmed production-ready — all 16 IExecutionStore methods implemented with zero stubs
-- [05-05]: ConvexExecutionStore documented with full integration requirements (PER-02) — all 16 methods present
-- [05-06]: adapter-postgres takes externally-managed pg Pool — consumer controls connection config, ssl, poolSize; adapter never manages Pool lifecycle
-- [05-06]: Full PersistentWorkflowExecution stored as JSONB state column — avoids column explosion; pg driver parses JSONB automatically
-- [05-06]: batch() in adapter-postgres uses sequential pool.query() without explicit transaction in 0.1.0 — documented as future enhancement
-- [05-06]: initialize() reads schema.sql from disk via readFileSync — single source of truth for DDL
+- [05-04]: NodeCronScheduler.destroy() stops all tasks on shutdown — cleanup for long-running server processes
+- [05-04]: WebhookTriggerServer wraps eventBus.publish in try/catch — returns 500 on failure, no uncaught rejections
+- [05-04]: WebhookTriggerServer.app exposed as public readonly — enables supertest integration testing without port binding
+- [05-04]: express added as production dependency of nodes-core — trigger is a first-class API feature, not optional
 
 ### Pending Todos
 
@@ -140,5 +130,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 05-06-PLAN.md (adapter-postgres: PostgresExecutionStore + PostgresSecretsAdapter + schema.sql + 14 tests; PER-01 complete)
-Resume file: Next plan — Phase 05 plan 07
+Stopped at: Completed 05-04-PLAN.md (NodeCronScheduler + WebhookTriggerServer; 13 tests; TRG-01 + TRG-02 complete)
+Resume file: Next plan — Phase 05 plan 05
