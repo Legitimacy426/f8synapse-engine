@@ -2,6 +2,10 @@
 export { WorkflowEngine } from './engine/WorkflowEngine';
 export { createWorkflowEngine } from './engine/factory';
 
+// Concurrency and rate-limiting
+export { Semaphore, ConcurrencyManager } from './engine/ConcurrencyManager';
+export { RateLimitManager } from './engine/RateLimitManager';
+
 // Node registry — needed by nodes-core and consumers
 export { NodeRegistry } from './engine/NodeRegistry';
 export type { INodeImplementation } from './engine/NodeRegistry';

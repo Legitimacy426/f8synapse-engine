@@ -12,6 +12,10 @@ import { ExecutionOrchestrator, ExecutionHooks } from './ExecutionOrchestrator';
 import { WorkflowValidator } from './WorkflowValidator';
 import { TenantContext } from './types';
 
+// Import concurrency and rate-limit managers
+import { ConcurrencyManager } from './ConcurrencyManager';
+import { RateLimitManager } from './RateLimitManager';
+
 // Import persistence layer
 import { PersistentWorkflowExecution, ExecutionCheckpoint, AuditEntry, StorageStats } from '../types/persistence';
 import { StorageManager } from '../persistence/StorageManager';
@@ -27,6 +31,8 @@ export class WorkflowEngine {
   private readonly validator: WorkflowValidator;
   private readonly storageManager: StorageManager;
   private readonly tenantContext: TenantContext;
+  private readonly concurrencyManager = new ConcurrencyManager();
+  private readonly rateLimitManager = new RateLimitManager();
 
   /**
    * Creates a new WorkflowEngine instance.
@@ -60,6 +66,15 @@ export class WorkflowEngine {
    */
   get registry(): NodeRegistry {
     return this.nodeRegistry;
+  }
+
+  /**
+   * Exposes the RateLimitManager so AI nodes can check per-minute caps before
+   * making provider calls.  Call `engine.getRateLimitManager().checkLimit(tenantId, max)`
+   * inside a node implementation.
+   */
+  getRateLimitManager(): RateLimitManager {
+    return this.rateLimitManager;
   }
 
   /**
@@ -207,9 +222,26 @@ export class WorkflowEngine {
         }
       };
 
+      // Apply per-tenant concurrency gate if maxConcurrentExecutions is configured
+      const maxConcurrent = this.tenantContext.rateLimits?.maxConcurrentExecutions;
+      const gatedRunExecution = (maxConcurrent != null && isFinite(maxConcurrent))
+        ? async () => {
+            const sem = this.concurrencyManager.getOrCreate(
+              this.tenantContext.tenantId,
+              maxConcurrent
+            );
+            await sem.acquire();
+            try {
+              await runExecution();
+            } finally {
+              sem.release();
+            }
+          }
+        : runExecution;
+
       if (options?.waitForCompletion === false) {
         // Fire and forget - run in background
-        runExecution().catch(err => {
+        gatedRunExecution().catch(err => {
           logger.error('Background workflow execution failed', {
             tenantId: this.tenantContext.tenantId,
             executionId,
@@ -220,7 +252,7 @@ export class WorkflowEngine {
         return execution;
       } else {
         // Await completion (default behavior)
-        await runExecution();
+        await gatedRunExecution();
         return execution;
       }
 

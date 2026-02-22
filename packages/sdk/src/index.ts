@@ -2,6 +2,9 @@
 // @f8synapse/sdk — Public API for Synapse Workflow Engine
 // ============================================================================
 
+// Fluent workflow builder API (DX-01)
+export { WorkflowBuilder, workflow } from './builder/WorkflowBuilder';
+
 // Primary entry point — factory function
 export { createWorkflowEngine } from '@f8synapse/engine';
 
