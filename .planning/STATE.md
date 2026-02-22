@@ -115,6 +115,10 @@ Recent decisions affecting current work:
 - [05-01]: getRateLimitManager() getter exposes RateLimitManager to AI nodes without changing TenantContext interface
 - [05-01]: gatedRunExecution wraps runExecution transparently — executeWorkflow signature unchanged, fire-and-forget callers unaffected
 - [05-01]: Semaphore queue uses shift() not pop() for FIFO to prevent starvation under sustained load
+- [05-03]: WorkflowBuilder uses Map<string, NodeDef> internally to preserve insertion order for node iteration during build()
+- [05-03]: Auto-chain sets next only when not already explicitly set — .then() sets next before the next .node() call so auto-chain respects explicit overrides
+- [05-03]: workflow() factory function returns WorkflowBuilder directly — all methods return this for full method chaining from the factory call
+- [05-03]: build() casts return as WorkflowDefinitionV2 — name field is optional in schema but builder always populates it
 - [05-05]: WaitForApprovalNode uses tenantContext.store (IExecutionStore) for audit entry, NOT tenantContext.storage (IStorageAdapter which is file-ops only)
 - [05-05]: AuditEntry.eventType union extended with approval_requested to accommodate human-in-the-loop audit events
 - [05-05]: ExecutionOrchestrator pause gate placed AFTER afterNode hook but BEFORE determineNextNode — result data captured before halting
