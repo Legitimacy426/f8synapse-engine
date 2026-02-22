@@ -49,6 +49,7 @@ Progress: [████████░░] 48% (24/50 plans across all phases)
 | Phase 04 P03 | 158 | 1 tasks | 4 files |
 | Phase 04 P02 | 360 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
+| Phase 05-dx-ecosystem-publish P03 | 240 | 1 tasks | 5 files |
 | Phase 05-dx-ecosystem-publish P05 | 480 | 2 tasks | 8 files |
 | Phase 05-dx-ecosystem-publish P06 | 120 | 2 tasks | 8 files |
 
