@@ -1,5 +1,6 @@
 import { ClientFactory } from '@a2a-js/sdk/client';
 import type { IA2AClientManager } from '@f8synapse/engine';
+import { validateURL, SSRFError } from '@f8synapse/engine';
 
 /**
  * Per-tenant A2A client pool implementing IA2AClientManager.
@@ -31,6 +32,18 @@ export class A2AClientManager implements IA2AClientManager {
    * contract). The caller casts to any to invoke SDK methods.
    */
   async getClient(baseUrl: string): Promise<unknown> {
+    // SSRF Protection — validate URL before any cache lookup or network access.
+    // This guard MUST be first: validating after the cache check would allow
+    // a previously-cached malicious URL to bypass validation.
+    try {
+      validateURL(baseUrl);
+    } catch (err) {
+      if (err instanceof SSRFError) {
+        throw new Error(`A2A agent URL blocked by SSRF protection: ${err.message}`);
+      }
+      throw err;
+    }
+
     const existing = this.cache.get(baseUrl);
     if (existing !== undefined) {
       return existing;
