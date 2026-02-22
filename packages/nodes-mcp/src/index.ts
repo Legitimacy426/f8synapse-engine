@@ -1,13 +1,28 @@
-import type { NodeRegistry } from '@f8synapse/engine';
+import type { NodeRegistry, INodeImplementation } from '@f8synapse/engine';
+import { McpToolNode } from './McpToolNode';
 
 export { McpClientManager } from './McpClientManager';
 export type { ServerParams } from './McpClientManager';
+export { McpToolNode } from './McpToolNode';
+export type { McpToolConfig } from './McpToolNode';
+
+const mcpNodeFactories = new Map<string, () => INodeImplementation>([
+  ['mcp_tool', () => new McpToolNode()],
+]);
 
 /**
  * Registers all MCP node types into an existing registry.
- * Currently a placeholder — McpToolNode will be registered in plan 03-02.
+ *
+ * @example
+ * ```typescript
+ * import { createWorkflowEngine } from '@f8synapse/engine';
+ * import { registerMcpNodes, McpClientManager } from '@f8synapse/nodes-mcp';
+ *
+ * const engine = createWorkflowEngine({ ... });
+ * registerMcpNodes(engine.nodeRegistry);
+ * ```
  */
 export function registerMcpNodes(registry: NodeRegistry): NodeRegistry {
-  // McpToolNode registration added in plan 03-02
+  mcpNodeFactories.forEach((factory, type) => registry.registerByType(type, factory()));
   return registry;
 }
