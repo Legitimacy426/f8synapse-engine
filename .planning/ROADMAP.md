@@ -103,16 +103,16 @@ Plans:
   3. A cron trigger fires a workflow on schedule, and a webhook trigger fires a workflow when an external HTTP POST arrives — both work without any custom polling code
   4. A multi-tenant deployment where one tenant submits 1,000 concurrent workflow executions does not starve other tenants — per-tenant concurrency limits are enforced
   5. `pnpm publish` succeeds for all six packages with zero publint errors, zero `workspace:*` strings in tarballs, and packages install cleanly in a fresh Node.js v22 project
-**Plans**: TBD
+**Plans:** 7 plans in 2 waves
 
 Plans:
-- [ ] 05-01: Per-tenant concurrency limits (REL-04) and rate limiting enforcement (REL-05)
-- [ ] 05-02: OpenTelemetry OTLP export — wire TracingManager to @opentelemetry/sdk-node with AI semantic conventions
-- [ ] 05-03: TypeScript fluent builder API in @f8synapse/sdk (workflow().node(...).then(...) serializes to V2 JSON)
-- [ ] 05-04: Cron/scheduled triggers (IScheduler + node-cron), webhook/event triggers (HTTP endpoint to IEventBus)
-- [ ] 05-05: WaitForApprovalNode (human-in-the-loop, checkpoint/resume infrastructure), ensure Convex and Memory adapters are production-ready
-- [ ] 05-06: PostgreSQL adapter (@f8synapse/adapter-postgres) implementing IExecutionStore and ISecretsAdapter
-- [ ] 05-07: First npm publish (0.1.0) — publint checks, pnpm pack --dry-run verification, publish all six packages
+- [ ] 05-01-PLAN.md — Per-tenant concurrency limits (REL-04) and rate limiting enforcement (REL-05) [Wave 1]
+- [ ] 05-02-PLAN.md — OpenTelemetry OTLP export — wire TracingManager to @opentelemetry/sdk-node with AI semantic conventions [Wave 1]
+- [ ] 05-03-PLAN.md — TypeScript fluent builder API in @f8synapse/sdk (workflow().node(...).then(...) serializes to V2 JSON) [Wave 1]
+- [ ] 05-04-PLAN.md — Cron/scheduled triggers (IScheduler + node-cron), webhook/event triggers (HTTP endpoint to IEventBus) [Wave 1]
+- [ ] 05-05-PLAN.md — WaitForApprovalNode (human-in-the-loop, checkpoint/resume infrastructure), ensure Convex and Memory adapters are production-ready [Wave 1]
+- [ ] 05-06-PLAN.md — PostgreSQL adapter (@f8synapse/adapter-postgres) implementing IExecutionStore and ISecretsAdapter [Wave 1]
+- [ ] 05-07-PLAN.md — First npm publish (0.1.0) — publint checks, pnpm pack verification, publish all nine packages [Wave 2]
 
 ## Progress
 
