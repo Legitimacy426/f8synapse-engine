@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 2 — Test Coverage + Documentation
+**Current focus:** Phase 3 — MCP Integration
 
 ## Current Position
 
-Phase: 2 of 5 (Test Coverage + Documentation)
-Plan: 02-06 complete (plan 6 of 6 in current phase — PHASE 02 DONE)
-Status: Phase 02 complete — all 6 plans done
-Last activity: 2026-02-21 — Plan 02-06 complete (7 runnable TypeScript examples: hello world, HTTP, AI, conditional, multi-agent, parallel, checkpoint/resume)
+Phase: 3 of 5 (MCP Integration)
+Plan: 03-01 complete (plan 1 of 3 in current phase)
+Status: In progress — 1/3 plans done in Phase 03
+Last activity: 2026-02-22 — Plan 03-01 complete (@f8synapse/nodes-mcp scaffold with McpClientManager; IMcpClientManager interface in engine with zero MCP SDK coupling)
 
-Progress: [████░░░░░░] 24% (12/50 plans across all phases)
+Progress: [█████░░░░░] 26% (13/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12 (5 phase-01 + 6 phase-02 + 1 pending)
-- Average duration: ~7.3 min
-- Total execution time: ~87 min
+- Total plans completed: 13 (5 phase-01 + 6 phase-02 + 1 phase-03)
+- Average duration: ~7.1 min
+- Total execution time: ~89 min
 
 **By Phase:**
 
@@ -29,19 +29,19 @@ Progress: [████░░░░░░] 24% (12/50 plans across all phases)
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
+| 03-mcp-integration | 1/3 | ~2 min | ~2 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (~13 min), 02-03 (~34 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min)
-- Trend: Steady (02-03 was longer due to vitest v4 coverage config investigation)
+- Last 5 plans: 02-03 (~34 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min), 03-01 (~2 min)
+- Trend: Steady
 
 **Performance Metrics Table:**
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 02 P06 | 960s | 2 tasks | 10 files |
-
-*Updated after each plan completion*
 | Phase 02 P03 | 2025 | 1 tasks | 2 files |
+| Phase 03 P01 | 125s | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -84,6 +84,9 @@ Recent decisions affecting current work:
 - [Phase 02-06]: 07-checkpoint-resume uses engine.getExecutionCheckpoints(executionId) to get checkpoint IDs — resumeFromCheckpoint takes checkpoint.id not execution.id
 - [Phase 02]: vitest v4 coverage thresholds only enforce when placed under test.coverage, not top-level coverage key
 - [Phase 02]: coverage.exclude extended to omit interface files, optional adapters (Convex/Redis/SQLite/File), and observability infra to maintain 30% threshold accuracy for core engine code
+- [03-01]: IMcpClientManager defined in engine/types.ts with no MCP SDK imports — getClient returns Promise<unknown> to avoid SDK type coupling; McpClientManager in nodes-mcp returns Promise<Client> which satisfies Promise<unknown>
+- [03-01]: @modelcontextprotocol/sdk@^1.26.0 pinned to v1 stable — v2 split-package pre-alpha on main branch as of Feb 2026
+- [03-01]: registerMcpNodes() is a placeholder in 03-01 — McpToolNode registration deferred to 03-02
 
 ### Pending Todos
 
@@ -97,6 +100,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-21
-Stopped at: Completed 02-03-PLAN.md (coverage thresholds 30% enforced via test.coverage config, test script updated to vitest run --coverage, publint/pack verified) — SUMMARY.md created. OBS-05 complete.
-Resume file: Next phase — Phase 03 (first plan TBD)
+Last session: 2026-02-22
+Stopped at: Completed 03-01-PLAN.md (@f8synapse/nodes-mcp scaffold with McpClientManager; IMcpClientManager in engine; both packages build clean; MCP-02 and MCP-06 complete)
+Resume file: Next plan — 03-02-PLAN.md (McpToolNode implementation)
