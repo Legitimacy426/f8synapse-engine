@@ -1,10 +1,12 @@
 # Node Reference
 
-Complete reference for all 22 node types in F8 Synapse Engine.
+Complete reference for all 25 node types in F8 Synapse Engine.
 
 **Packages:**
-- `@f8synapse/nodes-core` — 17 node types (logic, data, integration, utility, execution, workflow)
+- `@f8synapse/nodes-core` — 18 node types (logic, data, integration, utility, execution, workflow)
 - `@f8synapse/nodes-ai` — 5 node types (AI, LLM, agent, vector search, LangChain)
+- `@f8synapse/nodes-mcp` — 1 node type (MCP tool integration)
+- `@f8synapse/nodes-a2a` — 1 node type (A2A agent delegation)
 
 **Workflow JSON conventions used throughout this document:**
 - `next` — ID of the next node to execute; omit on the last node
@@ -595,6 +597,37 @@ Executes another workflow as a child of the current one. Supports both synchrono
 
 ---
 
+### WaitForApprovalNode — type: `wait_for_approval`
+
+Pauses workflow execution until a human approves or rejects the pending step. The engine sets execution status to `paused` and publishes an `approval.requested` event. Resume via `engine.resumeFromCheckpoint()`.
+
+**Config schema:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `prompt` | `string` | No | Human-readable description of what needs to be approved |
+| `timeoutMs` | `number` | No | Optional timeout in milliseconds (informational only; not enforced by the node itself) |
+
+**Example:**
+
+```json
+{
+  "approve-deploy": {
+    "id": "approve-deploy",
+    "type": "wait_for_approval",
+    "config": {
+      "prompt": "Approve deployment to production?",
+      "timeoutMs": 3600000
+    },
+    "next": "deploy"
+  }
+}
+```
+
+**Notes:** The node returns `{ approvalToken, waiting: true, prompt }`. The `waiting: true` flag signals the `ExecutionOrchestrator` to pause. The workflow resumes only when `engine.resumeFromCheckpoint(executionId, checkpointId, approvalData)` is called externally (e.g., from a UI button or API endpoint).
+
+---
+
 ## AI Nodes
 
 > **Package:** `@f8synapse/nodes-ai`
@@ -812,6 +845,83 @@ Searches a Pinecone vector index for semantically similar content. Automatically
   }
 }
 ```
+
+---
+
+## MCP Nodes
+
+### McpToolNode — type: `mcp_tool`
+
+Calls a tool on a Model Context Protocol (MCP) server. The engine manages MCP server connections via `McpClientManager` on `TenantContext`. Tool names are prefixed `{serverName}__{toolName}` to prevent naming conflicts when connecting to multiple MCP servers.
+
+**Package:** `@f8synapse/nodes-mcp`
+
+**Config schema:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `serverName` | `string` | Yes | Pool key identifying the MCP server (e.g. `"filesystem"`) |
+| `command` | `string` | Yes | Executable to spawn the MCP server process (e.g. `"npx"`) |
+| `args` | `string[]` | Yes | Arguments for the subprocess (e.g. `["-y", "@modelcontextprotocol/server-filesystem", "/tmp"]`) |
+| `env` | `Record<string, string>` | No | Environment variables for the MCP server subprocess |
+| `toolName` | `string` | Yes | Prefixed tool name: `"serverName__rawToolName"` (e.g. `"filesystem__read_file"`) |
+| `toolArgs` | `Record<string, unknown>` | No | Arguments to pass to the MCP tool |
+
+**Example:**
+
+```json
+{
+  "read-file": {
+    "id": "read-file",
+    "type": "mcp_tool",
+    "config": {
+      "serverName": "filesystem",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"],
+      "toolName": "filesystem__read_file",
+      "toolArgs": { "path": "/tmp/data.json" }
+    },
+    "next": "process-data"
+  }
+}
+```
+
+**Notes:** Requires `tenantContext.mcp` to be a `McpClientManager` instance. The engine manages subprocess lifecycle — connections are pooled per `serverName` and reused across workflow executions within the same tenant. Install: `npm install @f8synapse/nodes-mcp`.
+
+---
+
+## A2A Nodes
+
+### A2AAgentNode — type: `a2a_agent`
+
+Delegates a task to a remote A2A-compatible agent. Sends a text message to the agent's base URL and returns the agent's response as node output. Enables multi-agent orchestration without manual HTTP wiring.
+
+**Package:** `@f8synapse/nodes-a2a`
+
+**Config schema:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `agentBaseUrl` | `string` | Yes | Base URL of the remote A2A agent (e.g. `"https://agent.example.com"`) |
+| `messageText` | `string` | Yes | Text message to send to the remote agent |
+
+**Example:**
+
+```json
+{
+  "ask-researcher": {
+    "id": "ask-researcher",
+    "type": "a2a_agent",
+    "config": {
+      "agentBaseUrl": "https://research-agent.example.com",
+      "messageText": "Summarize the latest papers on transformer architectures"
+    },
+    "next": "format-results"
+  }
+}
+```
+
+**Notes:** Requires `tenantContext.a2a` to be an `A2AClientManager` instance. The A2A client fetches the remote agent's Agent Card for capability discovery before sending messages. SSRF protection validates `agentBaseUrl` before connection. Install: `npm install @f8synapse/nodes-a2a`.
 
 ---
 
