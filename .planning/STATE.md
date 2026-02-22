@@ -57,6 +57,7 @@ Progress: [██████████] 100% (29/29 plans across phases 1-5);
 | Phase 06-security-reliability-gap-closure P02 | 240 | 2 tasks | 2 files |
 | Phase 06-security-reliability-gap-closure P03 | 252 | 2 tasks | 6 files |
 | Phase 07-documentation-gap-closure P02 | 61 | 1 tasks | 1 files |
+| Phase 07-documentation-gap-closure P01 | 98 | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -135,6 +136,7 @@ Recent decisions affecting current work:
 - [Phase 06-security-reliability-gap-closure]: [06-01]: SSRFError re-thrown as plain Error with 'A2A agent URL blocked by SSRF protection:' prefix — manager class throws (not returns NodeResult like HttpRequestNode)
 - [Phase 06-security-reliability-gap-closure]: Rate limit guard placed as FIRST check in execute() for all AI nodes — cheapest check short-circuits before config validation and provider calls
 - [Phase 06-security-reliability-gap-closure]: Optional chaining tenantContext.engine?.getRateLimitManager() in AI nodes — engine field is optional, nodes work without full engine context (test environments)
+- [Phase 07-01]: README Quick Example uses storage: { provider: 'memory' } config pattern (not MemoryExecutionStore) — keeps quick example to 2 imports, consistent with examples/01-hello-world.ts; getting-started.md retains MemoryExecutionStore for educational completeness
 - [Phase 07-02]: node-reference.md extended from 22 to 25 node types; mcp_tool/a2a_agent/wait_for_approval config schemas derived from TypeScript interfaces; MCP and A2A nodes in dedicated top-level sections
 
 ### Pending Todos
@@ -146,5 +148,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 07-02-PLAN.md (node-reference.md: all 25 node types documented, DOC-03 closed)
-Resume file: Phase 7 plan 2 of 3 done; next: 07-03 (advanced features documentation)
+Stopped at: Completed 07-01-PLAN.md (README + getting-started.md import fixes, 9-package table, 25-node counts; DOC-01 closed)
+Resume file: Phase 7 plan 1 of 3 done; next: 07-02 (node-reference 25 types) and 07-03 (advanced features docs)
