@@ -86,12 +86,12 @@ Plans:
   3. A workflow node can delegate a sub-task to a remote A2A agent and receive the response as node output, enabling multi-agent orchestration without manual HTTP wiring
   4. A malformed or prompt-injection-containing A2A task input is rejected at the Zod validation boundary before any workflow execution begins
   5. Agent Card responses include a cryptographic signature that recipients can verify — spoofed cards fail signature validation
-**Plans**: TBD
+**Plans:** 3 plans in 2 waves
 
 Plans:
-- [ ] 04-01: Research A2A SDK v0.3.10 API surface (Agent Card signing, SSE streaming semantics) before implementation
-- [ ] 04-02: Implement A2AServer + TaskManager (inbound task lifecycle: send, get, cancel), Agent Card endpoint, durable task state via StorageManager
-- [ ] 04-03: Implement A2AAgentNode in nodes-ai (outbound A2A delegation), Agent Card signing, Zod validation on all task inputs
+- [ ] 04-01-PLAN.md — Scaffold @f8synapse/nodes-a2a, IA2AClientManager on TenantContext, StorageManagerTaskStore adapter, WorkflowAgentExecutor with Zod validation [Wave 1]
+- [ ] 04-02-PLAN.md — A2AServer (Agent Card + JSON-RPC + REST endpoints), A2AAgentNode outbound delegation, A2AClientManager pool, registerA2ANodes [Wave 2]
+- [ ] 04-03-PLAN.md — AgentCardSigner with jose JWS signing + JCS canonicalization, sign/verify round-trip [Wave 2]
 
 ### Phase 5: DX, Ecosystem + Publish
 **Goal**: f8synapse 0.1.0 is published to npm, passes all publish validation, and ships the DX and ecosystem features (fluent builder, OTel, triggers, PostgreSQL, concurrency limits) that make it competitive with Inngest and Trigger.dev
