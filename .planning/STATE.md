@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 6 of 7 (Security + Reliability Gap Closure)
-Plan: 1 of 3 complete (06-01 done: SSRF guard in A2AClientManager)
-Status: In progress — Plan 01 complete; Plans 02-03 pending
-Last activity: 2026-02-22 — 06-01 complete: SSRF guard + 6 regression tests (A2A-03/SEC-04 closed)
+Plan: 2 of 3 complete (06-02 done: MCP subprocess command allowlist in McpClientManager)
+Status: In progress — Plans 01-02 complete; Plan 03 pending
+Last activity: 2026-02-22 — 06-02 complete: subprocess allowlist + 5 regression tests (SEC-04 closed)
 
 Progress: [██████████] 100% (29/29 plans across phases 1-5); gap closure phases 6-7 pending
 
@@ -141,5 +141,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 06-01-PLAN.md (SSRF guard in A2AClientManager + 6 regression tests; A2A-03/SEC-04 closed)
-Resume file: Phase 06 Plan 01 complete — continue with 06-02 (URL allowlist) and 06-03 (rate limiting)
+Stopped at: Completed 06-02-PLAN.md (MCP subprocess allowlist in McpClientManager + 5 regression tests; SEC-04 closed)
+Resume file: Phase 06 Plans 01-02 complete — continue with 06-03 (rate limiting)
