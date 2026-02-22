@@ -146,4 +146,55 @@ describe('McpClientManager', () => {
     expect(clientConstructorCallCount).toBe(0);
     expect(cachedClient).toBeDefined();
   });
+
+  // ---------------------------------------------------------------------------
+  // Allowlist enforcement
+  // ---------------------------------------------------------------------------
+
+  describe('command allowlist', () => {
+    it('rejects command not in allowlist', async () => {
+      const manager = new McpClientManager(['npx', 'node']);
+
+      await expect(
+        manager.getClient('fs', { command: 'bash', args: ['-c', 'rm -rf /'] }),
+      ).rejects.toThrow(/not in allowlist/);
+    });
+
+    it('allows command in allowlist', async () => {
+      const manager = new McpClientManager(['npx']);
+
+      await expect(
+        manager.getClient('fs', { command: 'npx', args: ['-y', '@mcp/server-fs'] }),
+      ).resolves.toBeDefined();
+    });
+
+    it('allows any command when no allowlist configured (backward-compat)', async () => {
+      const manager = new McpClientManager();
+
+      await expect(
+        manager.getClient('fs', { command: 'bash', args: [] }),
+      ).resolves.toBeDefined();
+    });
+
+    it('rejects all commands when allowlist is empty array', async () => {
+      const manager = new McpClientManager([]);
+
+      await expect(
+        manager.getClient('fs', { command: 'npx', args: [] }),
+      ).rejects.toThrow(/not in allowlist/);
+    });
+
+    it('error message lists permitted commands', async () => {
+      const manager = new McpClientManager(['npx', 'node']);
+
+      const error = await manager
+        .getClient('fs', { command: 'bash', args: [] })
+        .catch((e: Error) => e);
+
+      expect(error).toBeInstanceOf(Error);
+      const message = (error as Error).message;
+      expect(message).toContain('npx');
+      expect(message).toContain('node');
+    });
+  });
 });
