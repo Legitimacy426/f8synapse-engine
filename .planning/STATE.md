@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 4 of 5 (A2A Agent Interoperability)
-Plan: 04-01 complete (plan 1 of 3 in current phase)
-Status: Phase 04 in progress — 1/3 plans done
-Last activity: 2026-02-22 — Plan 04-01 complete (StorageManagerTaskStore + WorkflowAgentExecutor; 11 tests; A2A-04 + A2A-06 complete)
+Plan: 04-03 complete (plan 3 of 3 in current phase) — PHASE 04 COMPLETE
+Status: Phase 04 done — 3/3 plans done; all 6 A2A requirements complete (A2A-01 through A2A-06)
+Last activity: 2026-02-22 — Plan 04-03 complete (AgentCardSigner ES256 JWS + JCS canonicalization; 8 tests; A2A-05 complete)
 
-Progress: [██████░░░░] 32% (16/50 plans across all phases)
+Progress: [███████░░░] 36% (18/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15 (5 phase-01 + 6 phase-02 + 3 phase-03 + 1 phase-04)
-- Average duration: ~6.3 min
-- Total execution time: ~95 min
+- Total plans completed: 18 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 — phase 04 DONE)
+- Average duration: ~6.2 min
+- Total execution time: ~98 min
 
 **By Phase:**
 
@@ -30,10 +30,10 @@ Progress: [██████░░░░] 32% (16/50 plans across all phases)
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 | 03-mcp-integration | 3/3 (DONE) | ~7 min | ~2.3 min |
-| 04-a2a-agent-interoperability | 1/3 | ~3 min | ~3.0 min |
+| 04-a2a-agent-interoperability | 3/3 (DONE) | ~9 min | ~3.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-06 (~16 min), 03-01 (~2 min), 03-02 (~3 min), 03-03 (~2 min), 04-01 (~3 min)
+- Last 5 plans: 03-02 (~3 min), 03-03 (~2 min), 04-01 (~3 min), 04-02 (~3 min), 04-03 (~3 min)
 - Trend: Steady
 
 **Performance Metrics Table:**
@@ -46,6 +46,7 @@ Progress: [██████░░░░] 32% (16/50 plans across all phases)
 | Phase 03 P02 | 181 | 2 tasks | 6 files |
 | Phase 03 P03 | 145 | 2 tasks | 3 files |
 | Phase 04 P01 | 180 | 2 tasks | 11 files |
+| Phase 04 P03 | 158 | 1 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -99,6 +100,9 @@ Recent decisions affecting current work:
 - [Phase 04]: IA2AClientManager returns Promise<unknown> — engine stays @a2a-js/sdk-free, mirrors IMcpClientManager pattern
 - [Phase 04]: StorageManagerTaskStore wraps IExecutionStore directly for testability; a2a_task__ prefix namespaces A2A entries
 - [Phase 04]: WorkflowAgentExecutor Zod regex /^[a-zA-Z0-9_-]+$/ on workflowId prevents path traversal and injection (A2A-06)
+- [Phase 04]: flattenedVerify requires base64url string payload (not Uint8Array) — reconstructed from canonical JSON during verification
+- [Phase 04]: generateKeyPair requires extractable:true for exportPKCS8/exportSPKI (Web Crypto API constraint)
+- [Phase 04]: AgentCard signing strips existing signatures before JCS canonicalization to avoid circular hash dependency
 
 ### Pending Todos
 
@@ -106,12 +110,10 @@ None.
 
 ### Blockers/Concerns
 
-- [Phase 4]: A2A protocol is at v0.3 — treat as stabilizing, not stable. Plan 04-01 is a dedicated research step before implementation.
 - [Phase 5]: OTel AI semantic conventions are in draft as of Feb 2026 — validate current spec state before Phase 5 OTel sprint.
-- [Phase 5]: A2A Agent Card signing API surface is not fully documented — verify via SDK source inspection in Phase 4 before relying on it.
 
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 04-01-PLAN.md (StorageManagerTaskStore + WorkflowAgentExecutor; 11 tests passing; A2A-04 + A2A-06 complete)
-Resume file: Next plan — 04-02 (A2A server implementation)
+Stopped at: Completed 04-03-PLAN.md (AgentCardSigner; 8 tests passing; A2A-05 complete; Phase 04 fully done)
+Resume file: Next phase — Phase 05 (OTel Observability)
