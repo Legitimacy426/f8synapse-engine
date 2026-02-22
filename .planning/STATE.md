@@ -51,6 +51,7 @@ Progress: [████████░░] 44% (22/50 plans across all phases)
 | Phase 04 P02 | 360 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P04 | 144 | 2 tasks | 7 files |
+| Phase 05-dx-ecosystem-publish P02 | 404 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,9 @@ Recent decisions affecting current work:
 - [05-04]: WebhookTriggerServer wraps eventBus.publish in try/catch — returns 500 on failure, no uncaught rejections
 - [05-04]: WebhookTriggerServer.app exposed as public readonly — enables supertest integration testing without port binding
 - [05-04]: express added as production dependency of nodes-core — trigger is a first-class API feature, not optional
+- [Phase 05-dx-ecosystem-publish]: @opentelemetry/api is hard dep; SDK packages are optional peers — engine importable without SDK, peers only needed when initializeOtlpTracing() called
+- [Phase 05-dx-ecosystem-publish]: gen_ai.* OTel attributes use string literals — SEMATTRS_GEN_AI_* constants are draft/experimental in semconv as of Feb 2026
+- [Phase 05-dx-ecosystem-publish]: vi.hoisted() required for mock variables inside vi.mock() factory in vitest — regular declarations inaccessible due to hoisting
 
 ### Pending Todos
 
@@ -125,10 +129,8 @@ None.
 
 ### Blockers/Concerns
 
-- [Phase 5]: OTel AI semantic conventions are in draft as of Feb 2026 — validate current spec state before Phase 5 OTel sprint.
-
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 05-04-PLAN.md (NodeCronScheduler + WebhookTriggerServer; 13 tests; TRG-01 + TRG-02 complete)
+Stopped at: Completed 05-02-PLAN.md (OTel TracingManager + OtlpExporter; 16 tests; OBS-02 complete)
 Resume file: Next plan — Phase 05 plan 05
