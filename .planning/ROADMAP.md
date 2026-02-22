@@ -125,7 +125,12 @@ Plans:
   1. `A2AClientManager.getClient(baseUrl)` rejects private/internal IP addresses via `validateURL()` before any HTTP request — a workflow node targeting `http://169.254.169.254` is blocked
   2. `McpClientManager` validates subprocess commands against an allowlist — arbitrary command execution via MCP server config is not possible
   3. `LlmNode`, `AgentNode`, and `AiCompletionNode` all call `RateLimitManager.checkLimit()` before making provider calls — exceeding `aiRequestsPerMinute` returns a rate limit error, not a silent pass
-**Plans:** TBD (run `/gsd:plan-phase 6`)
+**Plans:** 3 plans in 1 wave
+
+Plans:
+- [ ] 06-01-PLAN.md — A2AClientManager SSRF protection (validateURL before cache check) [Wave 1]
+- [ ] 06-02-PLAN.md — McpClientManager subprocess command allowlist [Wave 1]
+- [ ] 06-03-PLAN.md — Rate limit enforcement in LlmNode, AgentNode, AiCompletionNode [Wave 1]
 
 ### Phase 7: Documentation Gap Closure
 **Goal**: All documentation reflects the final state of the engine after all 7 phases — README example runs without errors, node reference covers all 25 node types, and Phase 5 features (builder, OTel, triggers) are discoverable through docs and examples
