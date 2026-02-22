@@ -1,3 +1,18 @@
+/**
+ * Production-ready in-memory IExecutionStore implementation.
+ *
+ * Suitable for: development, testing, and single-process deployments.
+ * Data is ephemeral — all state is lost when the process exits.
+ *
+ * For durable persistence across restarts or multiple instances, use:
+ *   - @f8synapse/adapter-convex (ConvexExecutionStore) — serverless, real-time sync
+ *   - PostgreSQL adapter — SQL-based durable storage
+ *   - Redis adapter — fast key-value durable storage
+ *
+ * Multi-tenant: Operations are scoped by the optional tenantId parameter.
+ * When tenantId is omitted, the default 'single' tenant bucket is used.
+ */
+
 import type { UUID } from '@f8synapse/engine';
 import type { WorkflowDefinition } from '@f8synapse/engine';
 import type {
