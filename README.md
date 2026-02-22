@@ -44,7 +44,6 @@ const workflow = {
   }
 };
 
-const workflowId = await engine.createWorkflow(workflow);
 const result = await engine.executeWorkflow(workflow, { name: 'World' });
 console.log(result.status); // "completed"
 ```
