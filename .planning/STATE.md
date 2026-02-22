@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 6 — Security + Reliability Gap Closure
+**Current focus:** Phase 7 — Documentation Gap Closure
 
 ## Current Position
 
-Phase: 6 of 7 (Security + Reliability Gap Closure)
-Plan: 3 of 3 complete (06-03 done: AI rate limit enforcement wired into LlmNode, AgentNode, AiCompletionNode)
-Status: Phase 6 COMPLETE — all 3 plans done (SSRF, subprocess allowlist, AI rate limiting)
-Last activity: 2026-02-22 — 06-03 complete: checkLimit() in all three AI nodes, 12 tests (REL-05 closed)
+Phase: 7 of 7 (Documentation Gap Closure)
+Plan: 2 of 3 complete (07-02 done: node-reference.md updated to 25 node types, DOC-03 closed)
+Status: Phase 7 IN PROGRESS — 07-01 done (README fixes), 07-02 done (node-reference 25 types), 07-03 pending
+Last activity: 2026-02-22 — 07-02 complete: mcp_tool, a2a_agent, wait_for_approval added to node-reference.md
 
 Progress: [██████████] 100% (29/29 plans across phases 1-5); gap closure phases 6-7 pending
 
@@ -56,6 +56,7 @@ Progress: [██████████] 100% (29/29 plans across phases 1-5);
 | Phase 06-security-reliability-gap-closure P01 | 109 | 2 tasks | 2 files |
 | Phase 06-security-reliability-gap-closure P02 | 240 | 2 tasks | 2 files |
 | Phase 06-security-reliability-gap-closure P03 | 252 | 2 tasks | 6 files |
+| Phase 07-documentation-gap-closure P02 | 61 | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,7 @@ Recent decisions affecting current work:
 - [Phase 06-security-reliability-gap-closure]: [06-01]: SSRFError re-thrown as plain Error with 'A2A agent URL blocked by SSRF protection:' prefix — manager class throws (not returns NodeResult like HttpRequestNode)
 - [Phase 06-security-reliability-gap-closure]: Rate limit guard placed as FIRST check in execute() for all AI nodes — cheapest check short-circuits before config validation and provider calls
 - [Phase 06-security-reliability-gap-closure]: Optional chaining tenantContext.engine?.getRateLimitManager() in AI nodes — engine field is optional, nodes work without full engine context (test environments)
+- [Phase 07-02]: node-reference.md extended from 22 to 25 node types; mcp_tool/a2a_agent/wait_for_approval config schemas derived from TypeScript interfaces; MCP and A2A nodes in dedicated top-level sections
 
 ### Pending Todos
 
@@ -144,5 +146,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 06-03-PLAN.md (AI rate limit enforcement: checkLimit in all three AI nodes; REL-05 closed; Phase 06 COMPLETE)
-Resume file: Phase 06 complete — all 3 plans done; proceed to Phase 7 gap closure
+Stopped at: Completed 07-02-PLAN.md (node-reference.md: all 25 node types documented, DOC-03 closed)
+Resume file: Phase 7 plan 2 of 3 done; next: 07-03 (advanced features documentation)
