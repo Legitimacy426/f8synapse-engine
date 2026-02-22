@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 3 of 5 (MCP Integration)
-Plan: 03-01 complete (plan 1 of 3 in current phase)
-Status: In progress — 1/3 plans done in Phase 03
-Last activity: 2026-02-22 — Plan 03-01 complete (@f8synapse/nodes-mcp scaffold with McpClientManager; IMcpClientManager interface in engine with zero MCP SDK coupling)
+Plan: 03-02 complete (plan 2 of 3 in current phase)
+Status: In progress — 2/3 plans done in Phase 03
+Last activity: 2026-02-22 — Plan 03-02 complete (McpToolNode registered as mcp_tool; prefix stripping; 15 unit tests passing; MCP-01 and MCP-03 complete)
 
-Progress: [█████░░░░░] 26% (13/50 plans across all phases)
+Progress: [█████░░░░░] 28% (14/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13 (5 phase-01 + 6 phase-02 + 1 phase-03)
-- Average duration: ~7.1 min
-- Total execution time: ~89 min
+- Total plans completed: 14 (5 phase-01 + 6 phase-02 + 2 phase-03)
+- Average duration: ~6.6 min
+- Total execution time: ~92 min
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [█████░░░░░] 26% (13/50 plans across all phases)
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
-| 03-mcp-integration | 1/3 | ~2 min | ~2 min |
+| 03-mcp-integration | 2/3 | ~5 min | ~2.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-03 (~34 min), 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min), 03-01 (~2 min)
+- Last 5 plans: 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min), 03-01 (~2 min), 03-02 (~3 min)
 - Trend: Steady
 
 **Performance Metrics Table:**
@@ -42,6 +42,8 @@ Progress: [█████░░░░░] 26% (13/50 plans across all phases)
 | Phase 02 P06 | 960s | 2 tasks | 10 files |
 | Phase 02 P03 | 2025 | 1 tasks | 2 files |
 | Phase 03 P01 | 125s | 2 tasks | 7 files |
+| Phase 03 P02 | 181 | 2 tasks | 6 files |
+| Phase 03 P03 | 145 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -87,6 +89,11 @@ Recent decisions affecting current work:
 - [03-01]: IMcpClientManager defined in engine/types.ts with no MCP SDK imports — getClient returns Promise<unknown> to avoid SDK type coupling; McpClientManager in nodes-mcp returns Promise<Client> which satisfies Promise<unknown>
 - [03-01]: @modelcontextprotocol/sdk@^1.26.0 pinned to v1 stable — v2 split-package pre-alpha on main branch as of Feb 2026
 - [03-01]: registerMcpNodes() is a placeholder in 03-01 — McpToolNode registration deferred to 03-02
+- [Phase 03]: McpToolNode uses (client as any).callTool() — getClient() returns Promise<unknown> from IMcpClientManager; cast is intentional and contained in nodes-mcp leaf package
+- [Phase 03]: MCP SDK constructor mocks use regular function keyword in vi.fn().mockImplementation() — arrow functions are not constructable with new keyword
+- [Phase 03]: inputSchema built as empty object {} when workflow has no inputs — registerTool accepts empty shape cleanly
+- [Phase 03]: Zod schema maps all MCP inputs to z.string() (required) or z.string().optional() — type-agnostic for MCP tool interface; engine validateInputs handles actual types
+- [Phase 03]: McpServerAdapter test 7 reads source file for console.log assertion — source inspection is durable for MCP-05 enforcement (runtime mock wouldn't catch future additions)
 
 ### Pending Todos
 
@@ -101,5 +108,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 03-01-PLAN.md (@f8synapse/nodes-mcp scaffold with McpClientManager; IMcpClientManager in engine; both packages build clean; MCP-02 and MCP-06 complete)
-Resume file: Next plan — 03-02-PLAN.md (McpToolNode implementation)
+Stopped at: Completed 03-02-PLAN.md (McpToolNode registered as mcp_tool; serverName__ prefix stripping; 15 unit tests passing; MCP-01 and MCP-03 complete)
+Resume file: Next plan — 03-03-PLAN.md (MCP Server Adapter)
