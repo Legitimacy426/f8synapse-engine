@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 4: A2A Agent Interoperability** - Implement A2A protocol server and client node — engine becomes a first-class multi-agent citizen
 - [ ] **Phase 5: DX, Ecosystem + Publish** - Fluent SDK, OpenTelemetry export, triggers, PostgreSQL adapter, concurrency limits, first npm publish
 - [ ] **Phase 6: Security + Reliability Gap Closure** - SSRF/allowlist hardening for MCP/A2A clients, wire rate limit enforcement into AI nodes
-- [ ] **Phase 7: Documentation Gap Closure** - Fix README example, complete node reference, document builder/OTel/triggers
+- [x] **Phase 7: Documentation Gap Closure** - Fix README example, complete node reference, document builder/OTel/triggers (completed 2026-02-22)
 
 ## Phase Details
 
@@ -128,9 +128,9 @@ Plans:
 **Plans:** 3 plans in 1 wave
 
 Plans:
-- [ ] 06-01-PLAN.md — A2AClientManager SSRF protection (validateURL before cache check) [Wave 1]
-- [ ] 06-02-PLAN.md — McpClientManager subprocess command allowlist [Wave 1]
-- [ ] 06-03-PLAN.md — Rate limit enforcement in LlmNode, AgentNode, AiCompletionNode [Wave 1]
+- [x] 06-01-PLAN.md — A2AClientManager SSRF protection (validateURL before cache check) [Wave 1]
+- [x] 06-02-PLAN.md — McpClientManager subprocess command allowlist [Wave 1]
+- [x] 06-03-PLAN.md — Rate limit enforcement in LlmNode, AgentNode, AiCompletionNode [Wave 1]
 
 ### Phase 7: Documentation Gap Closure
 **Goal**: All documentation reflects the final state of the engine after all 7 phases — README example runs without errors, node reference covers all 25 node types, and Phase 5 features (builder, OTel, triggers) are discoverable through docs and examples
@@ -146,9 +146,9 @@ Plans:
 **Plans:** 3 plans in 1 wave
 
 Plans:
-- [ ] 07-01-PLAN.md — Fix README.md and getting-started.md wrong imports, update packages table and counts [Wave 1]
-- [ ] 07-02-PLAN.md — Add 3 missing node types (mcp_tool, a2a_agent, wait_for_approval) to node-reference.md [Wave 1]
-- [ ] 07-03-PLAN.md — Create advanced-features.md (builder, OTel, triggers) + example files 08-09 [Wave 1]
+- [x] 07-01-PLAN.md — Fix README.md and getting-started.md wrong imports, update packages table and counts [Wave 1]
+- [x] 07-02-PLAN.md — Add 3 missing node types (mcp_tool, a2a_agent, wait_for_approval) to node-reference.md [Wave 1]
+- [x] 07-03-PLAN.md — Create advanced-features.md (builder, OTel, triggers) + example files 08-09 [Wave 1]
 
 ## Progress
 
@@ -162,5 +162,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 | 3. MCP Integration | 3/3 | Complete | 2026-02-22 |
 | 4. A2A Agent Interoperability | 3/3 | Complete | 2026-02-22 |
 | 5. DX, Ecosystem + Publish | 7/7 | Complete | 2026-02-22 |
-| 6. Security + Reliability Gap Closure | 0/0 | Not started | - |
-| 7. Documentation Gap Closure | 0/0 | Not started | - |
+| 6. Security + Reliability Gap Closure | 3/3 | Complete | 2026-02-22 |
+| 7. Documentation Gap Closure | 3/3 | Complete | 2026-02-22 |
