@@ -137,9 +137,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | SCH-05 | Phase 1 | Pending |
 | OBS-04 | Phase 2 | Pending |
 | OBS-05 | Phase 2 | Pending |
-| DOC-01 | Phase 2 | Pending |
+| DOC-01 | Phase 7 | Pending |
 | DOC-02 | Phase 2 | Pending |
-| DOC-03 | Phase 2 | Pending |
+| DOC-03 | Phase 7 | Pending |
 | DOC-04 | Phase 2 | Pending |
 | DOC-05 | Phase 2 | Pending |
 | DOC-06 | Phase 2 | Pending |
@@ -158,9 +158,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | A2A-05 | Phase 4 | Pending |
 | A2A-06 | Phase 4 | Pending |
 | REL-04 | Phase 5 | Pending |
-| REL-05 | Phase 5 | Pending |
+| REL-05 | Phase 6 | Pending |
 | OBS-02 | Phase 5 | Pending |
-| DX-01 | Phase 5 | Pending |
+| DX-01 | Phase 7 | Pending |
 | DX-04 | Phase 5 | Pending |
 | DX-05 | Phase 5 | Pending |
 | TRG-01 | Phase 5 | Pending |
@@ -178,4 +178,4 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ---
 *Requirements defined: 2026-02-21*
-*Last updated: 2026-02-21 after roadmap creation — traceability count corrected to 50*
+*Last updated: 2026-02-22 after gap closure phases added — DOC-01, DOC-03 → Phase 7; REL-05 → Phase 6; DX-01 → Phase 7*

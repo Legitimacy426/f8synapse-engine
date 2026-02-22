@@ -17,6 +17,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 3: MCP Integration** - Ship `@f8synapse/nodes-mcp` with McpToolNode and MCP Server adapter — 1,000+ integrations, first-mover advantage
 - [ ] **Phase 4: A2A Agent Interoperability** - Implement A2A protocol server and client node — engine becomes a first-class multi-agent citizen
 - [ ] **Phase 5: DX, Ecosystem + Publish** - Fluent SDK, OpenTelemetry export, triggers, PostgreSQL adapter, concurrency limits, first npm publish
+- [ ] **Phase 6: Security + Reliability Gap Closure** - SSRF/allowlist hardening for MCP/A2A clients, wire rate limit enforcement into AI nodes
+- [ ] **Phase 7: Documentation Gap Closure** - Fix README example, complete node reference, document builder/OTel/triggers
 
 ## Phase Details
 
@@ -114,15 +116,41 @@ Plans:
 - [ ] 05-06-PLAN.md — PostgreSQL adapter (@f8synapse/adapter-postgres) implementing IExecutionStore and ISecretsAdapter [Wave 1]
 - [ ] 05-07-PLAN.md — First npm publish (0.1.0) — publint checks, pnpm pack verification, publish all nine packages [Wave 2]
 
+### Phase 6: Security + Reliability Gap Closure
+**Goal**: Close audit-identified security integration gaps (SSRF/allowlist for MCP and A2A clients) and wire rate limiting enforcement into AI nodes — the engine's security posture is consistent across all subsystems, not just HttpRequestNode
+**Depends on**: Phase 5
+**Requirements**: REL-05, SEC-04 (integration), A2A-03 (integration)
+**Gap Closure:** Closes gaps from v1.0 audit
+**Success Criteria** (what must be TRUE):
+  1. `A2AClientManager.getClient(baseUrl)` rejects private/internal IP addresses via `validateURL()` before any HTTP request — a workflow node targeting `http://169.254.169.254` is blocked
+  2. `McpClientManager` validates subprocess commands against an allowlist — arbitrary command execution via MCP server config is not possible
+  3. `LlmNode`, `AgentNode`, and `AiCompletionNode` all call `RateLimitManager.checkLimit()` before making provider calls — exceeding `aiRequestsPerMinute` returns a rate limit error, not a silent pass
+**Plans:** TBD (run `/gsd:plan-phase 6`)
+
+### Phase 7: Documentation Gap Closure
+**Goal**: All documentation reflects the final state of the engine after all 7 phases — README example runs without errors, node reference covers all 25 node types, and Phase 5 features (builder, OTel, triggers) are discoverable through docs and examples
+**Depends on**: Phase 6
+**Requirements**: DOC-01, DOC-03, DX-01, OBS-02 (discoverability), TRG-01 (discoverability), TRG-02 (discoverability)
+**Gap Closure:** Closes gaps from v1.0 audit
+**Success Criteria** (what must be TRUE):
+  1. A developer copies the README Quick Example, runs it, and gets output — no import errors (`MemoryExecutionStore` and `createConfiguredNodeRegistry` are the correct exports)
+  2. `docs/node-reference.md` documents all 25 node types including `mcp_tool`, `a2a_agent`, and `wait_for_approval` with config schema and example JSON
+  3. A developer searching for "fluent builder" or "workflow builder" in docs finds usage examples and API reference for `workflow().node(...).then(...)`
+  4. A developer searching for "OpenTelemetry" or "tracing" in docs finds setup instructions for `initializeOtlpTracing()` with OTLP endpoint configuration
+  5. `NodeCronScheduler` and `WebhookTriggerServer` are documented with setup examples
+**Plans:** TBD (run `/gsd:plan-phase 7`)
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Security Hardening + Reliability | 0/5 | Not started | - |
-| 2. Test Coverage + Documentation | 0/6 | Complete    | 2026-02-21 |
-| 3. MCP Integration | 0/3 | Not started | - |
-| 4. A2A Agent Interoperability | 0/3 | Not started | - |
-| 5. DX, Ecosystem + Publish | 0/7 | Not started | - |
+| 1. Security Hardening + Reliability | 5/5 | Complete | 2026-02-21 |
+| 2. Test Coverage + Documentation | 6/6 | Complete | 2026-02-21 |
+| 3. MCP Integration | 3/3 | Complete | 2026-02-22 |
+| 4. A2A Agent Interoperability | 3/3 | Complete | 2026-02-22 |
+| 5. DX, Ecosystem + Publish | 7/7 | Complete | 2026-02-22 |
+| 6. Security + Reliability Gap Closure | 0/0 | Not started | - |
+| 7. Documentation Gap Closure | 0/0 | Not started | - |
