@@ -82,3 +82,8 @@ export { WaitForApprovalNode } from './nodes/workflow/WaitForApprovalNode';
 export type { WaitForApprovalConfig } from './nodes/workflow/WaitForApprovalNode';
 export { QueuePublishNode } from './nodes/integration/QueuePublishNode';
 export { QueueConsumeNode } from './nodes/integration/QueueConsumeNode';
+
+// Triggers
+export { NodeCronScheduler } from './triggers/NodeCronScheduler';
+export { WebhookTriggerServer } from './triggers/WebhookTriggerServer';
+export type { WebhookTriggerOptions } from './triggers/WebhookTriggerServer';
