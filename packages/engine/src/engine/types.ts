@@ -213,6 +213,28 @@ export interface IMcpClientManager {
 }
 
 /**
+ * A2A client pool for outbound A2A delegation (provided by @f8synapse/nodes-a2a).
+ *
+ * Defined here (without any @a2a-js/sdk imports) so that TenantContext can carry
+ * a typed `a2a` field without coupling the engine package to the A2A SDK.
+ * getClient() returns Promise<unknown> because the engine cannot reference A2A SDK
+ * client types — the nodes-a2a implementation satisfies this with a concrete type.
+ */
+export interface IA2AClientManager {
+  /**
+   * Returns a connected A2A client for the given agent base URL, creating and
+   * caching the connection on first call. Returns Promise<unknown> so the engine
+   * package stays SDK-free.
+   */
+  getClient(baseUrl: string): Promise<unknown>;
+
+  /**
+   * Closes all connected A2A clients and clears the pool.
+   */
+  closeAll(): Promise<void>;
+}
+
+/**
  * Tenant context containing all tenant-specific adapters and configuration
  * This is the core object passed through the execution chain
  */
@@ -261,6 +283,9 @@ export interface TenantContext {
 
   /** Optional MCP client pool for McpToolNode calls (provided by @f8synapse/nodes-mcp) */
   mcp?: IMcpClientManager;
+
+  /** Optional A2A client pool for outbound A2A delegation (provided by @f8synapse/nodes-a2a) */
+  a2a?: IA2AClientManager;
 }
 
 /**
