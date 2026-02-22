@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-21)
 
 **Core value:** Developers can embed production-grade AI workflow orchestration into their TypeScript applications with a single `npm install`
-**Current focus:** Phase 3 — MCP Integration
+**Current focus:** Phase 4 — A2A Integration (Phase 3 complete)
 
 ## Current Position
 
 Phase: 3 of 5 (MCP Integration)
-Plan: 03-02 complete (plan 2 of 3 in current phase)
-Status: In progress — 2/3 plans done in Phase 03
-Last activity: 2026-02-22 — Plan 03-02 complete (McpToolNode registered as mcp_tool; prefix stripping; 15 unit tests passing; MCP-01 and MCP-03 complete)
+Plan: 03-03 complete (plan 3 of 3 in current phase) — Phase 03 DONE
+Status: Phase 03 complete — 3/3 plans done; ready for Phase 04
+Last activity: 2026-02-22 — Plan 03-03 complete (startMcpServer via McpServer+StdioServerTransport; MCP-04 and MCP-05 complete; 7 unit tests)
 
-Progress: [█████░░░░░] 28% (14/50 plans across all phases)
+Progress: [██████░░░░] 30% (15/50 plans across all phases)
 
 ## Performance Metrics
 
@@ -29,7 +29,7 @@ Progress: [█████░░░░░] 28% (14/50 plans across all phases)
 |-------|-------|-------|----------|
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
-| 03-mcp-integration | 2/3 | ~5 min | ~2.5 min |
+| 03-mcp-integration | 3/3 (DONE) | ~7 min | ~2.3 min |
 
 **Recent Trend:**
 - Last 5 plans: 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min), 03-01 (~2 min), 03-02 (~3 min)
@@ -108,5 +108,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 03-02-PLAN.md (McpToolNode registered as mcp_tool; serverName__ prefix stripping; 15 unit tests passing; MCP-01 and MCP-03 complete)
-Resume file: Next plan — 03-03-PLAN.md (MCP Server Adapter)
+Stopped at: Completed 03-03-PLAN.md (startMcpServer via McpServer+StdioServerTransport; MCP-04+MCP-05 complete; Phase 03 fully done)
+Resume file: Next phase — 04 (A2A Integration); start with 04-01 research plan
