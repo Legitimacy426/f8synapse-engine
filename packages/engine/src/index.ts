@@ -81,3 +81,7 @@ export {
 // Provider utilities — used by nodes-core
 export { mapToOpenRouterModel } from './engine/providers/openrouter-models';
 export type { AIProvider } from './engine/providers/openrouter-models';
+
+// OpenTelemetry OTLP tracing helper — consumer-side SDK initialization
+export { initializeOtlpTracing } from './observability/tracing/OtlpExporter';
+export type { OtlpTracingConfig } from './observability/tracing/OtlpExporter';
