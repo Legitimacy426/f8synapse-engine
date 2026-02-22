@@ -1,4 +1,5 @@
 import { BaseNode, NodeContext, NodeResult, TenantContext, logger } from '@f8synapse/engine';
+import vm from 'vm';
 import * as z from 'zod';
 
 // Modern LangChain imports
@@ -161,10 +162,37 @@ export class LangChainNode implements BaseNode {
         description: toolConfig.description,
         func: async (input: any) => {
           logger.info(`Executing tool: ${toolConfig.name} with input:`, input);
-          return this.simulateToolExecution(toolConfig.name, input);
+          if (!toolConfig.implementation) {
+            return `Tool '${toolConfig.name}' has no implementation. Provide an 'implementation' field with JavaScript code.`;
+          }
+          return this.executeToolImplementation(toolConfig.implementation, input);
         },
       });
     });
+  }
+
+  private executeToolImplementation(implementation: string, input: any): string {
+    const sandbox = {
+      input,
+      JSON,
+      Math,
+      Date,
+      console: {
+        log: (...args: any[]) => logger.debug('LangChain tool log:', { args }),
+        error: (...args: any[]) => logger.error('LangChain tool error:', { args }),
+      },
+      process: undefined,
+      require: undefined,
+      module: undefined,
+      exports: undefined,
+      __dirname: undefined,
+      __filename: undefined,
+    };
+
+    const vmContext = vm.createContext(sandbox);
+    const code = `(function() { ${implementation} })()`;
+    const result = vm.runInContext(code, vmContext, { timeout: 5000 });
+    return typeof result === 'string' ? result : JSON.stringify(result);
   }
 
   private async executeAgent(config: LangChainConfig, model: any, tools: Tool[]) {
@@ -315,23 +343,6 @@ export class LangChainNode implements BaseNode {
     return zodFields;
   }
 
-  private simulateToolExecution(toolName: string, input: any): string {
-    // Simulate different tool behaviors
-    switch (toolName) {
-      case 'calculator':
-        return `Calculator executed: ${JSON.stringify(input)}. Result: 42`;
-      case 'search':
-        return `Search executed for: ${JSON.stringify(input)}. Found relevant results.`;
-      case 'web_scraper':
-        return `Web scraper executed: ${JSON.stringify(input)}. Scraped content successfully.`;
-      case 'email_sender':
-        return `Email sent: ${JSON.stringify(input)}. Message delivered.`;
-      case 'database_query':
-        return `Database queried: ${JSON.stringify(input)}. Results retrieved.`;
-      default:
-        return `Tool ${toolName} executed with input: ${JSON.stringify(input)}`;
-    }
-  }
 }
 
 const _default: LangChainNode = new LangChainNode();
