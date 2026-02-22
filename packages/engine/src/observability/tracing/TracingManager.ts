@@ -1,25 +1,27 @@
 /**
- * TracingManager - AI-Native Distributed Tracing System
- * 
- * OpenTelemetry-based distributed tracing for workflow execution analysis.
- * Designed specifically for AI-generated workflows with intelligent span creation
- * and context propagation across node boundaries.
- * 
- * Key principles from VISION.md:
- * - Service Agnostic: Universal tracing that works with any tracing backend
- * - AI-Native: Tracing patterns optimized for AI workflow execution analysis
- * - Deterministic: Each span is explainable and provides actionable insights
- * - Composable: Universal tracing patterns across all workflow components
+ * TracingManager - OpenTelemetry-based Distributed Tracing System
+ *
+ * Wraps the OpenTelemetry API to provide workflow-scoped span management.
+ * Uses trace.getTracer() from @opentelemetry/api, which is a no-op when no
+ * SDK is registered — meaning the engine never fails when OTel SDK is absent.
+ *
+ * Key design decisions:
+ * - The engine depends on @opentelemetry/api (stable API surface)
+ * - The OTel SDK (NodeSDK + exporter) is an optional peer dep for consumers
+ * - When no SDK is initialized, all OTel calls become no-ops via the API noop
+ * - ObservabilityManager's public API is preserved — same return types/shape
+ * - AI node spans carry gen_ai.* attributes per OTel AI semantic conventions
  */
 
+import { trace, SpanStatusCode, SpanKind, context, Span } from '@opentelemetry/api';
 import { logger } from '../../utils/logger';
-import {
-  TracingConfig
-} from '../../types/observability';
+import { TracingConfig } from '../../types/observability';
 import { UUID } from '../../types/common';
 
 /**
- * Workflow-specific span context for tracing
+ * Workflow-specific span context for tracing.
+ * Returned to callers (ObservabilityManager) for span correlation.
+ * Preserved for backward compatibility with existing callers.
  */
 interface WorkflowSpanContext {
   traceId: string;
@@ -47,7 +49,8 @@ interface SpanLog {
 }
 
 /**
- * Span status for OpenTelemetry compatibility
+ * Span status for compatibility
+ * @deprecated Use SpanStatusCode from @opentelemetry/api directly
  */
 export enum SpanStatus {
   UNSET = 'UNSET',
@@ -55,31 +58,27 @@ export enum SpanStatus {
   ERROR = 'ERROR'
 }
 
-/**
- * Span kind for different types of operations
- */
-export enum SpanKind {
-  INTERNAL = 'INTERNAL',
-  SERVER = 'SERVER',
-  CLIENT = 'CLIENT',
-  PRODUCER = 'PRODUCER',
-  CONSUMER = 'CONSUMER'
-}
+// Module-level OTel tracer. Uses @opentelemetry/api which provides a no-op
+// implementation when no SDK is registered — zero-failure guarantee.
+const tracer = trace.getTracer('f8synapse-engine', '0.1.0');
 
 /**
- * AI-Native TracingManager for distributed workflow execution tracing
- * 
- * Provides intelligent tracing for:
- * - Complete workflow execution traces
- * - Node-level execution spans with context
- * - AI model interaction tracing
- * - Error propagation across workflow boundaries
- * - Performance bottleneck identification
- * - Cross-service workflow correlation
+ * TracingManager - real OpenTelemetry spans via trace.getTracer().
+ *
+ * When no OTel SDK is initialized (no NodeSDK.start() called), all span
+ * operations become no-ops via the OTel API's built-in noop provider.
+ * No errors, no data loss — just silent no-ops.
  */
 export class TracingManager {
-  private isEnabled = false;
-  private activeSpans = new Map<string, WorkflowSpanContext>();
+  // Map from our internal spanId → real OTel Span
+  private otelSpans = new Map<string, Span>();
+  // Map from executionId → workflow SpanContext (for parent linking)
+  private workflowContexts = new Map<UUID, { span: Span; context: WorkflowSpanContext }>();
+  // Map from `${executionId}:${nodeId}` → OTel Span (for node spans)
+  private nodeSpans = new Map<string, Span>();
+
+  // Legacy internal tracking preserved for getTracingStats() and analyzeExecutionPerformance()
+  private activeSpanContexts = new Map<string, WorkflowSpanContext>();
   private spanHistory: WorkflowSpanContext[] = [];
   private tracingStats = {
     totalSpans: 0,
@@ -89,73 +88,50 @@ export class TracingManager {
   };
 
   constructor(private config: TracingConfig) {
-    logger.info('TracingManager initialized', {
+    logger.info('TracingManager initialized (OTel API)', {
       enabled: config.enabled,
       serviceName: config.serviceName,
       environment: config.environment,
       samplingRate: config.samplingRate,
-      exporters: config.exporters.length
     });
   }
 
   /**
-   * Initialize tracing system
+   * Initialize tracing system.
+   * With the OTel API approach, initialization is a no-op here — the real
+   * SDK initialization is done by consumers via initializeOtlpTracing().
    */
   async initialize(): Promise<void> {
-    if (!this.config.enabled) {
-      logger.debug('Tracing disabled in configuration');
-      return;
-    }
-
-    try {
-      // Initialize OpenTelemetry (simplified version)
-      // In a real implementation, this would configure actual OTel SDK
-      this.isEnabled = true;
-
-      logger.info('TracingManager initialized successfully', {
-        serviceName: this.config.serviceName,
-        environment: this.config.environment,
-        enabledExporters: this.config.exporters.filter(e => e.enabled).length
-      });
-
-    } catch (error) {
-      logger.error('Failed to initialize TracingManager', {
-        error: error instanceof Error ? error.message : String(error)
-      });
-      this.isEnabled = false;
-    }
+    logger.info('TracingManager ready (OTel API noop until SDK registered)', {
+      serviceName: this.config.serviceName,
+    });
   }
 
   /**
-   * Shutdown tracing system
+   * Shutdown tracing — ends any remaining active spans.
    */
   async shutdown(): Promise<void> {
-    if (!this.isEnabled) {
-      return;
-    }
-
-    try {
-      // Finish any remaining active spans
-      for (const [_spanId, span] of this.activeSpans) {
-        await this.finishSpan(span.spanId, { 
-          status: 'cancelled', 
-          message: 'Span finished during shutdown' 
-        });
+    // End all remaining active spans
+    for (const [spanId, ctx] of this.activeSpanContexts) {
+      const otelSpan = this.otelSpans.get(spanId);
+      if (otelSpan) {
+        otelSpan.setStatus({ code: SpanStatusCode.ERROR, message: 'Span ended during shutdown' });
+        otelSpan.end();
+        this.otelSpans.delete(spanId);
       }
-
-      this.isEnabled = false;
-
-      logger.info('TracingManager shutdown completed', {
-        totalSpans: this.tracingStats.totalSpans,
-        completedSpans: this.tracingStats.completedSpans,
-        errorSpans: this.tracingStats.errorSpans
-      });
-
-    } catch (error) {
-      logger.error('Error during TracingManager shutdown', {
-        error: error instanceof Error ? error.message : String(error)
-      });
+      ctx.status = 'cancelled';
+      ctx.endTime = Date.now();
+      this.spanHistory.push(ctx);
     }
+    this.activeSpanContexts.clear();
+    this.workflowContexts.clear();
+    this.nodeSpans.clear();
+
+    logger.info('TracingManager shutdown completed', {
+      totalSpans: this.tracingStats.totalSpans,
+      completedSpans: this.tracingStats.completedSpans,
+      errorSpans: this.tracingStats.errorSpans,
+    });
   }
 
   // ============================================
@@ -163,7 +139,8 @@ export class TracingManager {
   // ============================================
 
   /**
-   * Start a new workflow execution trace
+   * Start a new workflow execution trace.
+   * Creates a real OTel span via tracer.startSpan() as the root span.
    */
   async startWorkflowTrace(
     workflowId: UUID,
@@ -171,14 +148,29 @@ export class TracingManager {
     workflowName?: string,
     metadata?: Record<string, any>
   ): Promise<WorkflowSpanContext | null> {
-    if (!this.isEnabled || !this.shouldSample()) {
+    if (!this.config.enabled || !this.shouldSample()) {
       return null;
     }
 
-    const traceId = this.generateTraceId();
-    const spanId = this.generateSpanId();
+    const otelSpan = tracer.startSpan(`workflow ${workflowName ?? workflowId}`, {
+      kind: SpanKind.SERVER,
+      attributes: {
+        'workflow.id': workflowId,
+        'execution.id': executionId,
+        'workflow.name': workflowName ?? 'unknown',
+        'service.name': this.config.serviceName,
+        'service.version': this.config.serviceVersion,
+        'deployment.environment': this.config.environment,
+        ...(metadata ? this.flattenAttributes(metadata) : {}),
+      },
+    });
 
-    const spanContext: WorkflowSpanContext = {
+    const spanContext = otelSpan.spanContext();
+    // Use OTel's traceId/spanId for the wrapper (hex strings)
+    const spanId = spanContext.spanId;
+    const traceId = spanContext.traceId;
+
+    const ctx: WorkflowSpanContext = {
       traceId,
       spanId,
       workflowId,
@@ -188,102 +180,211 @@ export class TracingManager {
       tags: {
         'workflow.id': workflowId,
         'execution.id': executionId,
-        'workflow.name': workflowName || 'unknown',
-        'span.kind': SpanKind.SERVER,
-        'service.name': this.config.serviceName,
-        'service.version': this.config.serviceVersion,
-        'environment': this.config.environment,
-        ...metadata
+        'workflow.name': workflowName ?? 'unknown',
       },
-      logs: []
+      logs: [],
     };
 
-    // Store active span
-    this.activeSpans.set(spanId, spanContext);
+    this.otelSpans.set(spanId, otelSpan);
+    this.activeSpanContexts.set(spanId, ctx);
+    this.workflowContexts.set(executionId, { span: otelSpan, context: ctx });
     this.tracingStats.totalSpans++;
     this.tracingStats.activeSpansCount++;
 
-    // Add initial log entry
-    this.addSpanLog(spanContext, {
-      level: 'info',
-      message: `Workflow execution started: ${workflowName || workflowId}`,
-      fields: { workflowId, executionId, workflowName }
-    });
-
-    logger.debug('Workflow trace started', {
+    logger.debug('Workflow trace started (OTel)', {
       traceId,
       spanId,
       workflowId,
       executionId,
-      workflowName
+      workflowName,
     });
 
-    return spanContext;
+    return ctx;
   }
 
   /**
-   * Start a node execution span within a workflow trace
+   * Start a node execution span as child of the workflow root span.
+   * Uses context.with() for proper OTel parent-child linking.
+   */
+  async startNodeSpan(
+    executionId: UUID,
+    nodeId: string,
+    nodeType: string
+  ): Promise<WorkflowSpanContext | null>;
+  /**
+   * @deprecated Use startNodeSpan(executionId, nodeId, nodeType) instead.
+   * Legacy signature retained for ObservabilityManager compatibility.
    */
   async startNodeSpan(
     nodeId: string,
     nodeType: string,
     parentSpan: WorkflowSpanContext,
     nodeConfig?: Record<string, any>
+  ): Promise<WorkflowSpanContext | null>;
+  async startNodeSpan(
+    nodeIdOrExecutionId: string,
+    nodeTypeOrNodeId: string,
+    parentSpanOrNodeType?: WorkflowSpanContext | string,
+    nodeConfig?: Record<string, any>
   ): Promise<WorkflowSpanContext | null> {
-    if (!this.isEnabled) {
+    if (!this.config.enabled) {
       return null;
     }
 
-    const spanId = this.generateSpanId();
+    let executionId: UUID;
+    let nodeId: string;
+    let nodeType: string;
+    let parentOtelCtx: ReturnType<typeof context.active>;
+    let parentSpanId: string | undefined;
 
-    const spanContext: WorkflowSpanContext = {
-      traceId: parentSpan.traceId,
+    if (typeof parentSpanOrNodeType === 'object' && parentSpanOrNodeType !== null) {
+      // Legacy signature: startNodeSpan(nodeId, nodeType, parentSpan, nodeConfig?)
+      nodeId = nodeIdOrExecutionId;
+      nodeType = nodeTypeOrNodeId;
+      const parentSpan = parentSpanOrNodeType;
+      executionId = parentSpan.executionId;
+
+      const parentOtelSpan = this.otelSpans.get(parentSpan.spanId);
+      if (parentOtelSpan) {
+        parentOtelCtx = trace.setSpan(context.active(), parentOtelSpan);
+        parentSpanId = parentSpan.spanId;
+      } else {
+        parentOtelCtx = context.active();
+      }
+    } else {
+      // New signature: startNodeSpan(executionId, nodeId, nodeType)
+      executionId = nodeIdOrExecutionId as UUID;
+      nodeId = nodeTypeOrNodeId;
+      nodeType = typeof parentSpanOrNodeType === 'string' ? parentSpanOrNodeType : 'unknown';
+
+      const workflowEntry = this.workflowContexts.get(executionId);
+      if (workflowEntry) {
+        parentOtelCtx = trace.setSpan(context.active(), workflowEntry.span);
+        parentSpanId = workflowEntry.context.spanId;
+      } else {
+        parentOtelCtx = context.active();
+      }
+    }
+
+    let otelSpan!: Span;
+    context.with(parentOtelCtx, () => {
+      otelSpan = tracer.startSpan(`node ${nodeId}`, {
+        kind: SpanKind.INTERNAL,
+        attributes: {
+          'node.id': nodeId,
+          'node.type': nodeType,
+          'execution.id': executionId,
+          ...(nodeConfig ? this.flattenAttributes(nodeConfig) : {}),
+        },
+      });
+    });
+
+    const spanContext = otelSpan.spanContext();
+    const spanId = spanContext.spanId;
+    const traceId = spanContext.traceId;
+
+    const ctx: WorkflowSpanContext = {
+      traceId,
       spanId,
-      parentSpanId: parentSpan.spanId,
-      workflowId: parentSpan.workflowId,
-      executionId: parentSpan.executionId,
+      parentSpanId,
+      workflowId: (this.workflowContexts.get(executionId)?.context.workflowId ?? executionId) as UUID,
+      executionId,
       nodeId,
       nodeType,
       startTime: Date.now(),
       status: 'running',
-      tags: {
-        'node.id': nodeId,
-        'node.type': nodeType,
-        'parent.span.id': parentSpan.spanId,
-        'workflow.id': parentSpan.workflowId,
-        'execution.id': parentSpan.executionId,
-        'span.kind': SpanKind.INTERNAL,
-        'service.name': this.config.serviceName,
-        ...this.extractNodeConfigTags(nodeConfig)
-      },
-      logs: []
+      tags: { 'node.id': nodeId, 'node.type': nodeType, 'execution.id': executionId },
+      logs: [],
     };
 
-    // Store active span
-    this.activeSpans.set(spanId, spanContext);
+    this.otelSpans.set(spanId, otelSpan);
+    this.activeSpanContexts.set(spanId, ctx);
+    this.nodeSpans.set(`${executionId}:${nodeId}`, otelSpan);
     this.tracingStats.totalSpans++;
     this.tracingStats.activeSpansCount++;
 
-    // Add initial log entry
-    this.addSpanLog(spanContext, {
-      level: 'info',
-      message: `Node execution started: ${nodeType}`,
-      fields: { nodeId, nodeType, nodeConfig: this.sanitizeNodeConfig(nodeConfig) }
-    });
-
-    logger.debug('Node span started', {
-      traceId: parentSpan.traceId,
-      spanId,
-      nodeId,
-      nodeType,
-      parentSpanId: parentSpan.spanId
-    });
-
-    return spanContext;
+    return ctx;
   }
 
   /**
-   * Start an AI model call span for detailed AI interaction tracing
+   * End a node span by executionId + nodeId.
+   */
+  async endNodeSpan(executionId: UUID, nodeId: string, status: 'completed' | 'failed' | 'cancelled', error?: Error): Promise<void> {
+    const key = `${executionId}:${nodeId}`;
+    const otelSpan = this.nodeSpans.get(key);
+    if (!otelSpan) {
+      return;
+    }
+
+    if (status === 'failed' && error) {
+      otelSpan.recordException(error);
+      otelSpan.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+    } else if (status === 'completed') {
+      otelSpan.setStatus({ code: SpanStatusCode.OK });
+    }
+
+    otelSpan.end();
+    this.nodeSpans.delete(key);
+
+    // Update internal tracking
+    const spanId = otelSpan.spanContext().spanId;
+    const ctx = this.activeSpanContexts.get(spanId);
+    if (ctx) {
+      ctx.status = status;
+      ctx.endTime = Date.now();
+      this.activeSpanContexts.delete(spanId);
+      this.spanHistory.push(ctx);
+      this.otelSpans.delete(spanId);
+      this.tracingStats.activeSpansCount--;
+      if (status === 'completed') this.tracingStats.completedSpans++;
+      else if (status === 'failed') this.tracingStats.errorSpans++;
+    }
+  }
+
+  /**
+   * End a workflow trace by executionId.
+   */
+  async endWorkflowTrace(executionId: UUID, status: 'completed' | 'failed' | 'cancelled', error?: Error): Promise<void> {
+    const entry = this.workflowContexts.get(executionId);
+    if (!entry) return;
+
+    const { span: otelSpan, context: ctx } = entry;
+
+    if (status === 'failed' && error) {
+      otelSpan.recordException(error);
+      otelSpan.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+    } else if (status === 'completed') {
+      otelSpan.setStatus({ code: SpanStatusCode.OK });
+    }
+
+    otelSpan.end();
+    this.workflowContexts.delete(executionId);
+
+    const spanId = ctx.spanId;
+    ctx.status = status;
+    ctx.endTime = Date.now();
+    this.activeSpanContexts.delete(spanId);
+    this.spanHistory.push(ctx);
+    this.otelSpans.delete(spanId);
+    this.tracingStats.activeSpansCount--;
+    if (status === 'completed') this.tracingStats.completedSpans++;
+    else if (status === 'failed') this.tracingStats.errorSpans++;
+  }
+
+  /**
+   * Start an AI model call span with gen_ai semantic convention attributes.
+   * Uses string literals because gen_ai constants may not be stable in all semconv versions.
+   * Overloaded to accept either new signature (executionId, provider, model, operation)
+   * or legacy signature (model, operation, parentSpan, aiMetadata?).
+   */
+  async startAISpan(
+    executionId: UUID,
+    provider: string,
+    model: string,
+    operation: string
+  ): Promise<WorkflowSpanContext | null>;
+  /**
+   * @deprecated Use startAISpan(executionId, provider, model, operation) instead.
    */
   async startAISpan(
     model: string,
@@ -295,72 +396,119 @@ export class TracingManager {
       temperature?: number;
       model?: string;
     }
+  ): Promise<WorkflowSpanContext | null>;
+  async startAISpan(
+    executionIdOrModel: string,
+    providerOrOperation: string,
+    modelOrParentSpan?: string | WorkflowSpanContext,
+    operationOrAiMeta?: string | { prompt?: string; maxTokens?: number; temperature?: number; model?: string }
   ): Promise<WorkflowSpanContext | null> {
-    if (!this.isEnabled) {
+    if (!this.config.enabled) {
       return null;
     }
 
-    const spanId = this.generateSpanId();
+    let executionId: UUID;
+    let provider: string;
+    let model: string;
+    let operation: string;
+    let parentOtelCtx: ReturnType<typeof context.active>;
+    let parentSpanId: string | undefined;
 
-    const spanContext: WorkflowSpanContext = {
-      traceId: parentSpan.traceId,
+    if (typeof modelOrParentSpan === 'object' && modelOrParentSpan !== null) {
+      // Legacy signature: startAISpan(model, operation, parentSpan, aiMetadata?)
+      model = executionIdOrModel;
+      operation = providerOrOperation;
+      const parentSpan = modelOrParentSpan;
+      executionId = parentSpan.executionId;
+      provider = this.extractProviderFromModel(model);
+
+      const parentOtelSpan = this.otelSpans.get(parentSpan.spanId);
+      if (parentOtelSpan) {
+        parentOtelCtx = trace.setSpan(context.active(), parentOtelSpan);
+        parentSpanId = parentSpan.spanId;
+      } else {
+        parentOtelCtx = context.active();
+      }
+    } else {
+      // New signature: startAISpan(executionId, provider, model, operation)
+      executionId = executionIdOrModel as UUID;
+      provider = providerOrOperation;
+      model = typeof modelOrParentSpan === 'string' ? modelOrParentSpan : '';
+      operation = typeof operationOrAiMeta === 'string' ? operationOrAiMeta : 'chat';
+
+      const workflowEntry = this.workflowContexts.get(executionId);
+      if (workflowEntry) {
+        parentOtelCtx = trace.setSpan(context.active(), workflowEntry.span);
+        parentSpanId = workflowEntry.context.spanId;
+      } else {
+        parentOtelCtx = context.active();
+      }
+    }
+
+    let otelSpan!: Span;
+    context.with(parentOtelCtx, () => {
+      otelSpan = tracer.startSpan(`${provider}.${operation}`, {
+        kind: SpanKind.CLIENT,
+        attributes: {
+          // OTel AI semantic conventions (gen_ai.*) — string literals used because
+          // the gen_ai constants are still draft/experimental in semconv as of Feb 2026.
+          'gen_ai.system': provider,
+          'gen_ai.request.model': model,
+          'gen_ai.operation.name': operation,
+          'execution.id': executionId,
+        },
+      });
+    });
+
+    const spanContext = otelSpan.spanContext();
+    const spanId = spanContext.spanId;
+    const traceId = spanContext.traceId;
+
+    const ctx: WorkflowSpanContext = {
+      traceId,
       spanId,
-      parentSpanId: parentSpan.spanId,
-      workflowId: parentSpan.workflowId,
-      executionId: parentSpan.executionId,
-      nodeId: parentSpan.nodeId,
-      nodeType: parentSpan.nodeType,
+      parentSpanId,
+      workflowId: (this.workflowContexts.get(executionId)?.context.workflowId ?? executionId) as UUID,
+      executionId,
       startTime: Date.now(),
       status: 'running',
       tags: {
-        'ai.model': model,
-        'ai.operation': operation,
-        'ai.provider': this.extractProviderFromModel(model),
-        'parent.span.id': parentSpan.spanId,
-        'node.id': parentSpan.nodeId || 'unknown',
-        'node.type': parentSpan.nodeType || 'ai_completion',
-        'span.kind': SpanKind.CLIENT,
-        'service.name': this.config.serviceName,
-        ...this.extractAIMetadataTags(aiMetadata)
+        'gen_ai.system': provider,
+        'gen_ai.request.model': model,
+        'gen_ai.operation.name': operation,
       },
-      logs: []
+      logs: [],
     };
 
-    // Store active span
-    this.activeSpans.set(spanId, spanContext);
+    this.otelSpans.set(spanId, otelSpan);
+    this.activeSpanContexts.set(spanId, ctx);
     this.tracingStats.totalSpans++;
     this.tracingStats.activeSpansCount++;
 
-    // Add initial log entry
-    this.addSpanLog(spanContext, {
-      level: 'info',
-      message: `AI model call started: ${operation}`,
-      fields: { 
-        model, 
-        operation,
-        promptLength: aiMetadata?.prompt?.length,
-        maxTokens: aiMetadata?.maxTokens,
-        temperature: aiMetadata?.temperature
-      }
-    });
+    return ctx;
+  }
 
-    logger.debug('AI span started', {
-      traceId: parentSpan.traceId,
-      spanId,
-      model,
-      operation,
-      nodeId: parentSpan.nodeId
-    });
-
-    return spanContext;
+  /**
+   * Record AI token usage on the active span for a given executionId + nodeId.
+   * Adds gen_ai.usage.input_tokens and gen_ai.usage.output_tokens attributes.
+   */
+  recordAITokenUsage(executionId: UUID, nodeId: string, inputTokens: number, outputTokens: number): void {
+    const key = `${executionId}:${nodeId}`;
+    const otelSpan = this.nodeSpans.get(key);
+    if (otelSpan) {
+      otelSpan.setAttributes({
+        'gen_ai.usage.input_tokens': inputTokens,
+        'gen_ai.usage.output_tokens': outputTokens,
+      });
+    }
   }
 
   // ============================================
-  // SPAN LIFECYCLE MANAGEMENT
+  // SPAN LIFECYCLE (Legacy — used by ObservabilityManager)
   // ============================================
 
   /**
-   * Finish a span with status and optional metadata
+   * Finish a span by spanId (legacy API used by ObservabilityManager).
    */
   async finishSpan(
     spanId: string,
@@ -372,165 +520,119 @@ export class TracingManager {
       metadata?: Record<string, any>;
     }
   ): Promise<void> {
-    const span = this.activeSpans.get(spanId);
-    if (!span) {
+    const otelSpan = this.otelSpans.get(spanId);
+    if (!otelSpan) {
       logger.warn(`Attempted to finish non-existent span: ${spanId}`);
       return;
     }
 
-    const now = Date.now();
-    span.endTime = now;
-    span.status = completion.status;
+    if (completion.status === 'failed' && completion.error) {
+      const err = completion.error instanceof Error ? completion.error : new Error(String(completion.error));
+      otelSpan.recordException(err);
+      otelSpan.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
+    } else if (completion.status === 'completed') {
+      otelSpan.setStatus({ code: SpanStatusCode.OK });
+    }
 
-    // Update span tags with completion metadata
     if (completion.metadata) {
-      span.tags = { ...span.tags, ...completion.metadata };
+      otelSpan.setAttributes(this.flattenAttributes(completion.metadata));
     }
 
-    // Add completion log
-    const logLevel = completion.status === 'failed' ? 'error' : 'info';
-    this.addSpanLog(span, {
-      level: logLevel,
-      message: completion.message || `Span ${completion.status}`,
-      fields: {
-        status: completion.status,
-        duration: span.endTime - span.startTime,
-        error: completion.error ? String(completion.error) : undefined,
-        result: this.sanitizeSpanResult(completion.result)
-      }
-    });
+    otelSpan.end();
+    this.otelSpans.delete(spanId);
 
-    // Update statistics
-    this.tracingStats.activeSpansCount--;
-    if (completion.status === 'completed') {
-      this.tracingStats.completedSpans++;
-    } else if (completion.status === 'failed') {
-      this.tracingStats.errorSpans++;
-      
-      // Add error tags
-      if (completion.error) {
-        span.tags['error'] = true;
-        span.tags['error.type'] = completion.error instanceof Error 
-          ? completion.error.constructor.name 
-          : 'unknown';
-        span.tags['error.message'] = String(completion.error);
+    const ctx = this.activeSpanContexts.get(spanId);
+    if (ctx) {
+      ctx.status = completion.status;
+      ctx.endTime = Date.now();
+      if (completion.metadata) {
+        ctx.tags = { ...ctx.tags, ...this.flattenAttributes(completion.metadata) };
+      }
+      this.activeSpanContexts.delete(spanId);
+      this.spanHistory.push(ctx);
+
+      // Also clean up from workflowContexts if this was a workflow root span
+      if (ctx.executionId) {
+        const entry = this.workflowContexts.get(ctx.executionId);
+        if (entry && entry.context.spanId === spanId) {
+          this.workflowContexts.delete(ctx.executionId);
+        }
       }
     }
 
-    // Move to history and remove from active spans
-    this.spanHistory.push(span);
-    this.activeSpans.delete(spanId);
+    this.tracingStats.activeSpansCount = Math.max(0, this.tracingStats.activeSpansCount - 1);
+    if (completion.status === 'completed') this.tracingStats.completedSpans++;
+    else if (completion.status === 'failed') this.tracingStats.errorSpans++;
 
-    // Maintain history size limit
+    // Maintain history size
     if (this.spanHistory.length > 1000) {
-      this.spanHistory = this.spanHistory.slice(-500); // Keep last 500 spans
+      this.spanHistory = this.spanHistory.slice(-500);
     }
 
-    logger.debug('Span finished', {
-      spanId,
-      traceId: span.traceId,
-      duration: span.endTime - span.startTime,
-      status: completion.status,
-      nodeId: span.nodeId,
-      nodeType: span.nodeType
-    });
-
-    // Export span to configured exporters
-    await this.exportSpan(span);
+    logger.debug('Span finished (OTel)', { spanId, status: completion.status });
   }
 
   /**
-   * Add a log entry to a span
+   * Add a log entry to a span.
    */
   addSpanLog(span: WorkflowSpanContext, log: Omit<SpanLog, 'timestamp'>): void {
-    const logEntry: SpanLog = {
-      timestamp: Date.now(),
-      ...log
-    };
-
-    span.logs.push(logEntry);
-
-    // Limit log entries per span
+    span.logs.push({ timestamp: Date.now(), ...log });
     if (span.logs.length > 100) {
-      span.logs = span.logs.slice(-50); // Keep last 50 logs
+      span.logs = span.logs.slice(-50);
     }
   }
 
   /**
-   * Add tags to an active span
+   * Add attributes to an active span.
    */
   setSpanTags(spanId: string, tags: Record<string, string | number | boolean>): void {
-    const span = this.activeSpans.get(spanId);
-    if (span) {
-      span.tags = { ...span.tags, ...tags };
+    const otelSpan = this.otelSpans.get(spanId);
+    if (otelSpan) {
+      otelSpan.setAttributes(tags);
+    }
+    const ctx = this.activeSpanContexts.get(spanId);
+    if (ctx) {
+      ctx.tags = { ...ctx.tags, ...tags };
     }
   }
 
   /**
-   * Set span error status with error details
+   * Set span error status.
    */
   setSpanError(spanId: string, error: Error | string, metadata?: Record<string, any>): void {
-    const span = this.activeSpans.get(spanId);
-    if (!span) {
-      return;
+    const otelSpan = this.otelSpans.get(spanId);
+    if (otelSpan) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      otelSpan.recordException(err);
+      otelSpan.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
+      if (metadata) otelSpan.setAttributes(this.flattenAttributes(metadata));
     }
-
-    span.status = 'failed';
-    span.tags['error'] = true;
-    span.tags['error.type'] = error instanceof Error ? error.constructor.name : 'unknown';
-    span.tags['error.message'] = String(error);
-
-    if (metadata) {
-      Object.entries(metadata).forEach(([key, value]) => {
-        span.tags[`error.${key}`] = String(value);
-      });
+    const ctx = this.activeSpanContexts.get(spanId);
+    if (ctx) {
+      ctx.status = 'failed';
+      ctx.tags['error'] = true;
+      ctx.tags['error.message'] = String(error);
     }
-
-    this.addSpanLog(span, {
-      level: 'error',
-      message: `Error occurred: ${String(error)}`,
-      fields: {
-        error: String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        ...metadata
-      }
-    });
   }
 
   // ============================================
   // TRACE ANALYSIS & RETRIEVAL
   // ============================================
 
-  /**
-   * Get active spans for monitoring
-   */
   getActiveSpans(): WorkflowSpanContext[] {
-    return Array.from(this.activeSpans.values());
+    return Array.from(this.activeSpanContexts.values());
   }
 
-  /**
-   * Get completed spans by trace ID
-   */
   getTraceSpans(traceId: string): WorkflowSpanContext[] {
-    return this.spanHistory.filter(span => span.traceId === traceId);
+    return this.spanHistory.filter(s => s.traceId === traceId);
   }
 
-  /**
-   * Get spans for a specific execution
-   */
   getExecutionSpans(executionId: UUID): WorkflowSpanContext[] {
-    const activeSpans = Array.from(this.activeSpans.values())
-      .filter(span => span.executionId === executionId);
-    
-    const historicalSpans = this.spanHistory
-      .filter(span => span.executionId === executionId);
-    
-    return [...activeSpans, ...historicalSpans];
+    const active = Array.from(this.activeSpanContexts.values()).filter(s => s.executionId === executionId);
+    const historical = this.spanHistory.filter(s => s.executionId === executionId);
+    return [...active, ...historical];
   }
 
-  /**
-   * Get tracing statistics
-   */
   getTracingStats(): {
     enabled: boolean;
     totalSpans: number;
@@ -540,76 +642,48 @@ export class TracingManager {
     samplingRate: number;
   } {
     return {
-      enabled: this.isEnabled,
+      enabled: this.config.enabled,
       totalSpans: this.tracingStats.totalSpans,
       activeSpans: this.tracingStats.activeSpansCount,
       completedSpans: this.tracingStats.completedSpans,
       errorSpans: this.tracingStats.errorSpans,
-      samplingRate: this.config.samplingRate
+      samplingRate: this.config.samplingRate,
     };
   }
 
-  /**
-   * Analyze execution performance from traces
-   */
   analyzeExecutionPerformance(executionId: UUID): {
     totalDuration: number;
-    nodeBreakdown: Array<{
-      nodeId: string;
-      nodeType: string;
-      duration: number;
-      status: string;
-    }>;
+    nodeBreakdown: Array<{ nodeId: string; nodeType: string; duration: number; status: string }>;
     criticalPath: string[];
-    bottlenecks: Array<{
-      nodeId: string;
-      nodeType: string;
-      duration: number;
-      percentage: number;
-    }>;
+    bottlenecks: Array<{ nodeId: string; nodeType: string; duration: number; percentage: number }>;
   } {
     const spans = this.getExecutionSpans(executionId);
-    
-    // Find workflow root span
     const workflowSpan = spans.find(s => !s.parentSpanId);
-    const totalDuration = workflowSpan 
-      ? (workflowSpan.endTime || Date.now()) - workflowSpan.startTime
-      : 0;
+    const totalDuration = workflowSpan ? (workflowSpan.endTime ?? Date.now()) - workflowSpan.startTime : 0;
 
-    // Analyze node performance
     const nodeSpans = spans.filter(s => s.nodeId && s.parentSpanId);
     const nodeBreakdown = nodeSpans.map(span => ({
       nodeId: span.nodeId!,
       nodeType: span.nodeType!,
-      duration: (span.endTime || Date.now()) - span.startTime,
-      status: span.status
+      duration: (span.endTime ?? Date.now()) - span.startTime,
+      status: span.status,
     }));
 
-    // Find bottlenecks (nodes taking more than 20% of total time)
     const bottlenecks = nodeBreakdown
-      .filter(node => node.duration > totalDuration * 0.2)
-      .map(node => ({
-        ...node,
-        percentage: Math.round((node.duration / totalDuration) * 100)
-      }))
+      .filter(n => n.duration > totalDuration * 0.2)
+      .map(n => ({ ...n, percentage: Math.round((n.duration / totalDuration) * 100) }))
       .sort((a, b) => b.duration - a.duration);
 
-    // Critical path analysis (simplified)
     const criticalPath = nodeBreakdown
       .sort((a, b) => b.duration - a.duration)
       .slice(0, 5)
-      .map(node => node.nodeId);
+      .map(n => n.nodeId);
 
-    return {
-      totalDuration,
-      nodeBreakdown,
-      criticalPath,
-      bottlenecks
-    };
+    return { totalDuration, nodeBreakdown, criticalPath, bottlenecks };
   }
 
   // ============================================
-  // UTILITY METHODS
+  // PRIVATE UTILITIES
   // ============================================
 
   private shouldSample(): boolean {
@@ -617,18 +691,7 @@ export class TracingManager {
     return Math.random() < this.config.samplingRate;
   }
 
-  private generateTraceId(): string {
-    // Cryptographically random 128-bit trace ID (W3C Trace Context format)
-    return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').substring(0, 0);
-  }
-
-  private generateSpanId(): string {
-    // Cryptographically random 64-bit span ID
-    return crypto.randomUUID().replace(/-/g, '').substring(0, 16);
-  }
-
   private extractProviderFromModel(model: string): string {
-    // Simple provider extraction from model name
     if (model.includes('gpt')) return 'openai';
     if (model.includes('claude')) return 'anthropic';
     if (model.includes('gemini')) return 'google';
@@ -636,116 +699,19 @@ export class TracingManager {
     return 'unknown';
   }
 
-  private extractNodeConfigTags(config?: Record<string, any>): Record<string, string> {
-    if (!config) return {};
-
-    const tags: Record<string, string> = {};
-
-    // Extract safe, non-sensitive configuration tags
-    const safeTags = ['url', 'method', 'model', 'temperature', 'max_tokens', 'timeout'];
-    
-    for (const key of safeTags) {
-      if (config[key] !== undefined) {
-        tags[`node.config.${key}`] = String(config[key]);
+  /**
+   * Flatten a metadata object into OTel-compatible string/number/boolean attributes.
+   * Skips nested objects and arrays — only includes scalar values.
+   */
+  private flattenAttributes(obj: Record<string, any>): Record<string, string | number | boolean> {
+    const result: Record<string, string | number | boolean> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        result[key] = value;
+      } else if (value !== null && value !== undefined) {
+        result[key] = String(value);
       }
     }
-
-    return tags;
-  }
-
-  private extractAIMetadataTags(metadata?: Record<string, any>): Record<string, string> {
-    if (!metadata) return {};
-
-    const tags: Record<string, string> = {};
-
-    if (metadata.maxTokens) tags['ai.max_tokens'] = String(metadata.maxTokens);
-    if (metadata.temperature) tags['ai.temperature'] = String(metadata.temperature);
-    if (metadata.prompt) tags['ai.prompt_length'] = String(metadata.prompt.length);
-
-    return tags;
-  }
-
-  private sanitizeNodeConfig(config?: Record<string, any>): Record<string, any> {
-    if (!config) return {};
-
-    const sanitized = { ...config };
-
-    // Remove sensitive fields
-    const sensitiveFields = ['api_key', 'secret', 'password', 'token', 'credentials'];
-    
-    for (const field of sensitiveFields) {
-      if (sanitized[field]) {
-        sanitized[field] = '[REDACTED]';
-      }
-    }
-
-    return sanitized;
-  }
-
-  private sanitizeSpanResult(result?: any): any {
-    if (!result) return undefined;
-
-    // Limit result size for tracing
-    const resultStr = JSON.stringify(result);
-    if (resultStr.length > 1000) {
-      return `[TRUNCATED: ${resultStr.substring(0, 1000)}...]`;
-    }
-
     return result;
-  }
-
-  private async exportSpan(span: WorkflowSpanContext): Promise<void> {
-    if (!this.config.enabled) return;
-
-    for (const exporter of this.config.exporters) {
-      if (!exporter.enabled) continue;
-
-      try {
-        await this.exportToProvider(span, exporter);
-      } catch (error) {
-        logger.warn(`Failed to export span to ${exporter.type}`, {
-          spanId: span.spanId,
-          traceId: span.traceId,
-          error: error instanceof Error ? error.message : String(error)
-        });
-      }
-    }
-  }
-
-  private async exportToProvider(span: WorkflowSpanContext, exporter: any): Promise<void> {
-    // Simplified exporter implementation
-    switch (exporter.type) {
-      case 'console':
-        this.exportToConsole(span);
-        break;
-      
-      case 'jaeger':
-      case 'zipkin':
-      case 'otlp':
-        // In a real implementation, these would send to actual tracing backends
-        logger.debug(`Exporting span to ${exporter.type}`, {
-          spanId: span.spanId,
-          traceId: span.traceId,
-          endpoint: exporter.endpoint
-        });
-        break;
-    }
-  }
-
-  private exportToConsole(span: WorkflowSpanContext): void {
-    const duration = span.endTime ? span.endTime - span.startTime : undefined;
-    const durationStr = duration !== undefined ? `${duration}ms` : 'ongoing';
-    
-    logger.debug('Trace Span', {
-      traceId: span.traceId,
-      spanId: span.spanId,
-      parentSpanId: span.parentSpanId,
-      operationName: span.nodeType || 'workflow',
-      duration,
-      durationDisplay: durationStr,
-      status: span.status,
-      tags: span.tags,
-      logCount: span.logs.length
-    });
   }
 }
