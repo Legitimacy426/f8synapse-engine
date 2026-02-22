@@ -238,6 +238,16 @@ export class ExecutionOrchestrator {
       }
     }
 
+    // Detect waiting signal — node is requesting execution pause (e.g. WaitForApprovalNode)
+    if (result.success && result.data?.waiting === true) {
+      // Store the result data in variables before pausing
+      this.updateExecutionVariables(execution, nodeId, result);
+      // Set execution to paused — orchestrator halts further node traversal
+      execution.status = 'paused';
+      execution.currentNode = nodeId;
+      return; // Do NOT call determineNextNode — execution is suspended
+    }
+
     this.updateExecutionVariables(execution, nodeId, result);
 
     const nextNodeId = this.determineNextNode(result, nodeDef);

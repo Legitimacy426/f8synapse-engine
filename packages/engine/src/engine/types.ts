@@ -286,6 +286,9 @@ export interface TenantContext {
 
   /** Optional A2A client pool for outbound A2A delegation (provided by @f8synapse/nodes-a2a) */
   a2a?: IA2AClientManager;
+
+  /** Optional execution store for nodes that need durable persistence (e.g. audit trail) */
+  store?: import('../types/persistence').IExecutionStore;
 }
 
 /**

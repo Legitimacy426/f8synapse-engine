@@ -82,7 +82,7 @@ export interface AuditEntry {
   /** Timestamp of the event */
   timestamp: number;
   /** Type of event */
-  eventType: 'execution_started' | 'node_executed' | 'node_failed' | 'checkpoint_created' | 'execution_completed' | 'execution_failed' | 'execution_resumed';
+  eventType: 'execution_started' | 'node_executed' | 'node_failed' | 'checkpoint_created' | 'execution_completed' | 'execution_failed' | 'execution_resumed' | 'approval_requested';
   /** Node ID if event is node-specific */
   nodeId?: string;
   /** Event details */

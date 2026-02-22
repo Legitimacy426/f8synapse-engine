@@ -16,6 +16,7 @@ import { LogNode } from './nodes/utility/LogNode';
 import { EndNode } from './nodes/utility/EndNode';
 import { CodeNode } from './nodes/execution/CodeNode';
 import { SubworkflowNode } from './nodes/workflow/SubworkflowNode';
+import { WaitForApprovalNode } from './nodes/workflow/WaitForApprovalNode';
 import { QueuePublishNode } from './nodes/integration/QueuePublishNode';
 import { QueueConsumeNode } from './nodes/integration/QueueConsumeNode';
 
@@ -44,6 +45,7 @@ const coreNodeFactories = new Map<string, NodeFactory>([
   // Execution nodes
   ['code', (): INodeImplementation => new CodeNode() as INodeImplementation],
   ['subworkflow', (): INodeImplementation => new SubworkflowNode() as INodeImplementation],
+  ['wait_for_approval', (): INodeImplementation => new WaitForApprovalNode() as INodeImplementation],
 
   // Integration nodes
   ['queue_publish', (): INodeImplementation => new QueuePublishNode() as INodeImplementation],
@@ -76,5 +78,7 @@ export { LogNode } from './nodes/utility/LogNode';
 export { EndNode } from './nodes/utility/EndNode';
 export { CodeNode } from './nodes/execution/CodeNode';
 export { SubworkflowNode } from './nodes/workflow/SubworkflowNode';
+export { WaitForApprovalNode } from './nodes/workflow/WaitForApprovalNode';
+export type { WaitForApprovalConfig } from './nodes/workflow/WaitForApprovalNode';
 export { QueuePublishNode } from './nodes/integration/QueuePublishNode';
 export { QueueConsumeNode } from './nodes/integration/QueueConsumeNode';
