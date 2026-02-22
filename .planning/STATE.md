@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 7 of 7 (Documentation Gap Closure)
-Plan: 2 of 3 complete (07-02 done: node-reference.md updated to 25 node types, DOC-03 closed)
-Status: Phase 7 IN PROGRESS — 07-01 done (README fixes), 07-02 done (node-reference 25 types), 07-03 pending
-Last activity: 2026-02-22 — 07-02 complete: mcp_tool, a2a_agent, wait_for_approval added to node-reference.md
+Plan: 3 of 3 complete (07-03 done: advanced-features.md + examples 08+09; DX-01, OBS-02, TRG-01, TRG-02 closed)
+Status: Phase 7 COMPLETE — all 3 plans done (README fixes, node-reference 25 types, advanced features docs)
+Last activity: 2026-02-22 — 07-03 complete: docs/advanced-features.md, examples/08-fluent-builder.ts, examples/09-otel-tracing.ts
 
 Progress: [██████████] 100% (29/29 plans across phases 1-5); gap closure phases 6-7 pending
 
@@ -58,6 +58,7 @@ Progress: [██████████] 100% (29/29 plans across phases 1-5);
 | Phase 06-security-reliability-gap-closure P03 | 252 | 2 tasks | 6 files |
 | Phase 07-documentation-gap-closure P02 | 61 | 1 tasks | 1 files |
 | Phase 07-documentation-gap-closure P01 | 98 | 2 tasks | 2 files |
+| Phase 07-documentation-gap-closure P03 | 153 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -138,6 +139,8 @@ Recent decisions affecting current work:
 - [Phase 06-security-reliability-gap-closure]: Optional chaining tenantContext.engine?.getRateLimitManager() in AI nodes — engine field is optional, nodes work without full engine context (test environments)
 - [Phase 07-01]: README Quick Example uses storage: { provider: 'memory' } config pattern (not MemoryExecutionStore) — keeps quick example to 2 imports, consistent with examples/01-hello-world.ts; getting-started.md retains MemoryExecutionStore for educational completeness
 - [Phase 07-02]: node-reference.md extended from 22 to 25 node types; mcp_tool/a2a_agent/wait_for_approval config schemas derived from TypeScript interfaces; MCP and A2A nodes in dedicated top-level sections
+- [Phase 07-documentation-gap-closure]: docs/advanced-features.md API signatures verified against TypeScript source — no invented methods
+- [Phase 07-documentation-gap-closure]: 09-otel-tracing example uses graceful degradation for missing OTel peer deps (catch + warn, not crash)
 
 ### Pending Todos
 
@@ -148,5 +151,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 07-01-PLAN.md (README + getting-started.md import fixes, 9-package table, 25-node counts; DOC-01 closed)
+Stopped at: Completed 07-03-PLAN.md (advanced-features.md + examples 08+09; DX-01, OBS-02, TRG-01, TRG-02 closed; Phase 07 COMPLETE)
 Resume file: Phase 7 plan 1 of 3 done; next: 07-02 (node-reference 25 types) and 07-03 (advanced features docs)
