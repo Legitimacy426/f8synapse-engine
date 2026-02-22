@@ -143,7 +143,12 @@ Plans:
   3. A developer searching for "fluent builder" or "workflow builder" in docs finds usage examples and API reference for `workflow().node(...).then(...)`
   4. A developer searching for "OpenTelemetry" or "tracing" in docs finds setup instructions for `initializeOtlpTracing()` with OTLP endpoint configuration
   5. `NodeCronScheduler` and `WebhookTriggerServer` are documented with setup examples
-**Plans:** TBD (run `/gsd:plan-phase 7`)
+**Plans:** 3 plans in 1 wave
+
+Plans:
+- [ ] 07-01-PLAN.md — Fix README.md and getting-started.md wrong imports, update packages table and counts [Wave 1]
+- [ ] 07-02-PLAN.md — Add 3 missing node types (mcp_tool, a2a_agent, wait_for_approval) to node-reference.md [Wave 1]
+- [ ] 07-03-PLAN.md — Create advanced-features.md (builder, OTel, triggers) + example files 08-09 [Wave 1]
 
 ## Progress
 
