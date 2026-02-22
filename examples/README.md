@@ -1,6 +1,6 @@
 # F8 Synapse Engine Examples
 
-Seven runnable TypeScript examples covering the key F8 Synapse Engine use cases.
+Nine runnable TypeScript examples covering the key F8 Synapse Engine use cases.
 Each example is a self-contained file you can run from the repo root.
 
 ## Prerequisites
@@ -27,6 +27,8 @@ Each example is a self-contained file you can run from the repo root.
 | 05 | [Multi-Agent](./05-multi-agent.ts) | AI agent with a calculator tool using `AgentNode`. Tool code runs in an `isolated-vm` sandbox. Requires `OPENAI_API_KEY` and `isolated-vm`. | `OPENAI_API_KEY=sk-... npx tsx --tsconfig examples/tsconfig.json examples/05-multi-agent.ts` |
 | 06 | [Parallel Execution](./06-parallel-execution.ts) | Runs three branches concurrently with `ParallelNode` (mode: `all`). Branches are isolated via `structuredClone` — no shared state. | `npx tsx --tsconfig examples/tsconfig.json examples/06-parallel-execution.ts` |
 | 07 | [Checkpoint / Resume](./07-checkpoint-resume.ts) | Executes a workflow with checkpoints enabled, then resumes from a saved execution ID. Also demonstrates graceful error handling for missing checkpoints. | `npx tsx --tsconfig examples/tsconfig.json examples/07-checkpoint-resume.ts` |
+| 08 | [Fluent Builder](./08-fluent-builder.ts) | Builds and executes a workflow using the `workflow()` fluent API from `@f8synapse/sdk`. No raw JSON needed. | `npx tsx --tsconfig examples/tsconfig.json examples/08-fluent-builder.ts` |
+| 09 | [OTel Tracing](./09-otel-tracing.ts) | Initializes OpenTelemetry OTLP export and executes a traced workflow. Requires OTel peer dependencies. | `npx tsx --tsconfig examples/tsconfig.json examples/09-otel-tracing.ts` |
 
 ## API Keys
 
@@ -57,10 +59,13 @@ Examples 03 and 05 fail gracefully (execution status `completed_with_errors`, no
 | 05 | `agent`, `log`, `end` |
 | 06 | `parallel`, `set`, `log`, `end` |
 | 07 | `set`, `log`, `end` + checkpoint/resume options |
+| 08 | `set`, `log`, `end` (via builder) |
+| 09 | `log`, `end` + OTel tracing |
 
 ## Further Reading
 
 - [Getting Started Guide](../docs/getting-started.md) — step-by-step tutorial
-- [Node Reference](../docs/node-reference.md) — all 22 node types with config schemas
+- [Node Reference](../docs/node-reference.md) — all 25 node types with config schemas
 - [Multi-Tenant Setup](../docs/multi-tenant-setup.md) — tenant isolation patterns
 - [AI Provider Configuration](../docs/ai-provider-configuration.md) — provider setup and fallback chains
+- [Advanced Features](../docs/advanced-features.md) — fluent builder, OpenTelemetry tracing, cron triggers, webhook triggers
