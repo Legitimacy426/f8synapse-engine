@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 ## Current Position
 
 Phase: 5 of 5 (DX, Ecosystem + Publish)
-Plan: 05-04 complete (plan 4 of N in current phase)
-Status: Phase 05 in progress — TRG-01 (NodeCronScheduler) and TRG-02 (WebhookTriggerServer) complete
-Last activity: 2026-02-22 — Plan 05-04 complete (NodeCronScheduler IScheduler impl + WebhookTriggerServer Express; 13 tests; TRG-01+TRG-02 complete)
+Plan: 05-07 complete (plan 7 of 7 in current phase — PHASE COMPLETE)
+Status: Phase 05 COMPLETE — all DX-01 through DX-05 requirements satisfied; publish pipeline validated
+Last activity: 2026-02-22 — Plan 05-07 complete (publish pipeline validation: build + publint + tarball + changeset; DX-04+DX-05 complete)
 
-Progress: [████████░░] 44% (22/50 plans across all phases)
+Progress: [██████████] 58% (29/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 22 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 + 4+ phase-05)
-- Average duration: ~5.8 min
-- Total execution time: ~103 min
+- Total plans completed: 29 (5 phase-01 + 6 phase-02 + 3 phase-03 + 3 phase-04 + 7 phase-05 DONE)
+- Average duration: ~5.6 min
+- Total execution time: ~111 min
 
 **By Phase:**
 
@@ -31,7 +31,7 @@ Progress: [████████░░] 44% (22/50 plans across all phases)
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 | 03-mcp-integration | 3/3 (DONE) | ~7 min | ~2.3 min |
 | 04-a2a-agent-interoperability | 3/3 (DONE) | ~9 min | ~3.0 min |
-| 05-dx-ecosystem-publish | 4+ in progress | ~9 min | ~2.3 min |
+| 05-dx-ecosystem-publish | 7/7 (DONE) | ~17 min | ~2.4 min |
 
 **Recent Trend:**
 - Last 5 plans: 04-02 (~3 min), 04-03 (~3 min), 05-01 (~3 min), 05-04 (~2.4 min), steady
@@ -52,6 +52,7 @@ Progress: [████████░░] 44% (22/50 plans across all phases)
 | Phase 05-dx-ecosystem-publish P01 | 180 | 2 tasks | 6 files |
 | Phase 05-dx-ecosystem-publish P04 | 144 | 2 tasks | 7 files |
 | Phase 05-dx-ecosystem-publish P02 | 404 | 2 tasks | 5 files |
+| Phase 05-dx-ecosystem-publish P07 | 480 | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -122,6 +123,8 @@ Recent decisions affecting current work:
 - [Phase 05-dx-ecosystem-publish]: @opentelemetry/api is hard dep; SDK packages are optional peers — engine importable without SDK, peers only needed when initializeOtlpTracing() called
 - [Phase 05-dx-ecosystem-publish]: gen_ai.* OTel attributes use string literals — SEMATTRS_GEN_AI_* constants are draft/experimental in semconv as of Feb 2026
 - [Phase 05-dx-ecosystem-publish]: vi.hoisted() required for mock variables inside vi.mock() factory in vitest — regular declarations inaccessible due to hoisting
+- [05-07]: No package.json fixes needed — all 9 packages already had correct exports maps, publishConfig, and files arrays from prior plans
+- [05-07]: Changeset uses minor bump for all packages — 0.0.0 to 0.1.0 initial public release; pnpm pack correctly rewrites workspace:* to real versions in tarballs
 
 ### Pending Todos
 
@@ -132,5 +135,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 05-02-PLAN.md (OTel TracingManager + OtlpExporter; 16 tests; OBS-02 complete)
-Resume file: Next plan — Phase 05 plan 05
+Stopped at: Completed 05-07-PLAN.md (publish pipeline validation: build + publint + tarball + changeset; DX-04+DX-05 complete; Phase 05 COMPLETE)
+Resume file: Phase 05 complete — all 5 phases done
