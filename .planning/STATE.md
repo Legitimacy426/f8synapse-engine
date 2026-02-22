@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-21)
 
 ## Current Position
 
-Phase: 3 of 5 (MCP Integration)
-Plan: 03-03 complete (plan 3 of 3 in current phase) — Phase 03 DONE
-Status: Phase 03 complete — 3/3 plans done; ready for Phase 04
-Last activity: 2026-02-22 — Plan 03-03 complete (startMcpServer via McpServer+StdioServerTransport; MCP-04 and MCP-05 complete; 7 unit tests)
+Phase: 4 of 5 (A2A Agent Interoperability)
+Plan: 04-01 complete (plan 1 of 3 in current phase)
+Status: Phase 04 in progress — 1/3 plans done
+Last activity: 2026-02-22 — Plan 04-01 complete (StorageManagerTaskStore + WorkflowAgentExecutor; 11 tests; A2A-04 + A2A-06 complete)
 
-Progress: [██████░░░░] 30% (15/50 plans across all phases)
+Progress: [██████░░░░] 32% (16/50 plans across all phases)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14 (5 phase-01 + 6 phase-02 + 2 phase-03)
-- Average duration: ~6.6 min
-- Total execution time: ~92 min
+- Total plans completed: 15 (5 phase-01 + 6 phase-02 + 3 phase-03 + 1 phase-04)
+- Average duration: ~6.3 min
+- Total execution time: ~95 min
 
 **By Phase:**
 
@@ -30,9 +30,10 @@ Progress: [██████░░░░] 30% (15/50 plans across all phases)
 | 01-security-hardening-reliability | 5/5 (DONE) | ~36 min | ~7.2 min |
 | 02-test-coverage-documentation | 6/6 (DONE) | ~51 min | ~8.5 min |
 | 03-mcp-integration | 3/3 (DONE) | ~7 min | ~2.3 min |
+| 04-a2a-agent-interoperability | 1/3 | ~3 min | ~3.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-04 (~8 min), 02-05 (~5 min), 02-06 (~16 min), 03-01 (~2 min), 03-02 (~3 min)
+- Last 5 plans: 02-06 (~16 min), 03-01 (~2 min), 03-02 (~3 min), 03-03 (~2 min), 04-01 (~3 min)
 - Trend: Steady
 
 **Performance Metrics Table:**
@@ -44,6 +45,7 @@ Progress: [██████░░░░] 30% (15/50 plans across all phases)
 | Phase 03 P01 | 125s | 2 tasks | 7 files |
 | Phase 03 P02 | 181 | 2 tasks | 6 files |
 | Phase 03 P03 | 145 | 2 tasks | 3 files |
+| Phase 04 P01 | 180 | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -94,6 +96,9 @@ Recent decisions affecting current work:
 - [Phase 03]: inputSchema built as empty object {} when workflow has no inputs — registerTool accepts empty shape cleanly
 - [Phase 03]: Zod schema maps all MCP inputs to z.string() (required) or z.string().optional() — type-agnostic for MCP tool interface; engine validateInputs handles actual types
 - [Phase 03]: McpServerAdapter test 7 reads source file for console.log assertion — source inspection is durable for MCP-05 enforcement (runtime mock wouldn't catch future additions)
+- [Phase 04]: IA2AClientManager returns Promise<unknown> — engine stays @a2a-js/sdk-free, mirrors IMcpClientManager pattern
+- [Phase 04]: StorageManagerTaskStore wraps IExecutionStore directly for testability; a2a_task__ prefix namespaces A2A entries
+- [Phase 04]: WorkflowAgentExecutor Zod regex /^[a-zA-Z0-9_-]+$/ on workflowId prevents path traversal and injection (A2A-06)
 
 ### Pending Todos
 
@@ -108,5 +113,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-22
-Stopped at: Completed 03-03-PLAN.md (startMcpServer via McpServer+StdioServerTransport; MCP-04+MCP-05 complete; Phase 03 fully done)
-Resume file: Next phase — 04 (A2A Integration); start with 04-01 research plan
+Stopped at: Completed 04-01-PLAN.md (StorageManagerTaskStore + WorkflowAgentExecutor; 11 tests passing; A2A-04 + A2A-06 complete)
+Resume file: Next plan — 04-02 (A2A server implementation)
